@@ -77,9 +77,9 @@ def seq(value, increment_by=1, start=None, suffix=None):
         if type(value) is datetime.date:
             date = datetime.datetime.combine(value, datetime.datetime.now().time())
         elif type(value) is datetime.time:
-            date = datetime.datetime.combine(datetime.date.today(), value)
-        else:
             date = value
+        else:
+            date = datetime.datetime.combine(datetime.date.today(), value)
 
         # convert to epoch time
         epoch_datetime = datetime.datetime(1970, 1, 1, tzinfo=date.tzinfo)
@@ -93,9 +93,9 @@ def seq(value, increment_by=1, start=None, suffix=None):
             if type(value) is datetime.time:
                 yield series_date.time()
             elif type(value) is datetime.date:
-                yield series_date.date()
-            else:
                 yield series_date
+            else:
+                yield series_date.date()
     else:
         for n in itertools.count(
             increment_by if start is None else start, increment_by
