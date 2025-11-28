@@ -162,8 +162,16 @@ def get_type_mapping() -> Dict[Type, Callable]:
 user_mapping = {}
 
 
-def add(field: str, func: Optional[Union[Callable, str]]) -> None:
-    user_mapping[import_from_str(field)] = import_from_str(func)
+def add(field: str, func: Optional[Union[Callable, str]]) ->None:
+    """TODO: Implement this function"""
+    if func is None:
+        user_mapping.pop(field, None)
+        return
+    
+    if isinstance(func, str):
+        func = import_from_str(func)
+    
+    user_mapping[field] = func
 
 
 def get(field: Any) -> Optional[Callable]:
