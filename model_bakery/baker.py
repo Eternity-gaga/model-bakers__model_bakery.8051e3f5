@@ -726,9 +726,9 @@ class Baker(Generic[M]):
                 )
                 setattr(instance, oid_field_name, value.pk)
 
-    def _remote_field(
-        self, field: Union[ForeignKey, OneToOneField]
-    ) -> Union[OneToOneRel, ManyToOneRel]:
+    def _remote_field(self, field: Union[ForeignKey, OneToOneField]) ->Union[
+        OneToOneRel, ManyToOneRel]:
+        """Return the remote field (related field) of a ForeignKey or OneToOneField."""
         return field.remote_field
 
     def generate_value(self, field: Field, commit: bool = True) -> Any:  # noqa: C901
