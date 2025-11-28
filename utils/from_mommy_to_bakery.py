@@ -51,20 +51,25 @@ def _rename_recipe_file(to_be_renamed, dry_run):
 
 
 def _replace_legacy_terms(file_path, dry_run):
-    with open(file_path, encoding="utf-8") as f:
+    """TODO: Implement this function"""
+    with open(file_path, "r") as f:
         content = f.read()
-    changed = []
-    for patterns in LEGACY_AND_NEW:
-        old, new = patterns["old"], patterns["new"]
-        content, has_changed = _find_changes(content, old, new)
-        changed.append(has_changed)
 
-    if any(changed):
-        if dry_run is False:
-            with open(file_path, "w", encoding="utf-8") as f:
-                f.write(content)
+    new_content = content
+    changed = False
+
+    for replacement in LEGACY_AND_NEW:
+        pattern = replacement["old"]
+        new_value = replacement["new"]
+        new_content, content_changed = _find_changes(new_content, pattern, new_value)
+        changed = changed or content_changed
+
+    if changed:
+        if dry_run:
+            print(f"Would update {file_path}")
         else:
-            print(file_path)
+            with open(file_path, "w") as f:
+                f.write(new_content)
 
 
 def _sanitize_folder_or_file(folder_or_file):
