@@ -811,7 +811,6 @@ def get_required_values(
     if hasattr(generator, "required"):
         for item in generator.required:  # type: ignore[attr-defined]
             if callable(item):  # baker can deal with the nasty hacking too!
-                key, value = item(field)
                 required_values[key] = value
 
             elif isinstance(item, str):
