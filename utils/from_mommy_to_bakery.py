@@ -61,10 +61,10 @@ def _replace_legacy_terms(file_path, dry_run):
 
     if any(changed):
         if dry_run is False:
+            print(file_path)
+        else:
             with open(file_path, "w", encoding="utf-8") as f:
                 f.write(content)
-        else:
-            print(file_path)
 
 
 def _sanitize_folder_or_file(folder_or_file):
