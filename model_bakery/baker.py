@@ -188,12 +188,6 @@ def prepare(
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
-    if _quantity:
-        return [
-            baker.prepare(_save_related=_save_related, **attrs)
-            for i in range(_quantity)
-        ]
-
     return baker.prepare(_save_related=_save_related, **attrs)
 
 
@@ -261,12 +255,6 @@ class ModelFinder:
 
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
-
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
 
         return cast(Dict, self._unique_models).get(name)
 
