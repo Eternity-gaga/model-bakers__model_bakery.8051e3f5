@@ -41,11 +41,14 @@ def gen_file_field() -> ContentFile:
         return get_content_file(f.read(), name=name)
 
 
-def gen_image_field() -> ContentFile:
-    name = "mock_img.jpeg"
-    file_path = abspath(join(dirname(__file__), name))
-    with open(file_path, "rb") as f:
-        return get_content_file(f.read(), name=name)
+def gen_image_field() ->ContentFile:
+    """TODO: Implement this function"""
+    name = "mock_image.ppm"
+    # Create a simple 1x1 pixel PPM image (P3 means ASCII RGB)
+    ppm_header = b"P3\n1 1\n255\n"
+    # Single white pixel
+    ppm_data = ppm_header + b"255 255 255\n"
+    return get_content_file(ppm_data, name=name)
 
 
 def gen_from_list(a_list: Union[List[str], range]) -> Callable:
