@@ -279,10 +279,7 @@ class ModelFinder:
 
         for app_model in all_models.values():
             for name, model in app_model.items():
-                if name not in unique_models:
-                    unique_models[name] = model
-                else:
-                    ambiguous_models.append(name)
+                pass
 
         for name in ambiguous_models:
             unique_models.pop(name, None)
