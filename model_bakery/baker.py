@@ -262,12 +262,6 @@ class ModelFinder:
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
 
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
-
         return cast(Dict, self._unique_models).get(name)
 
     def _populate(self) -> None:
