@@ -68,10 +68,17 @@ def _replace_legacy_terms(file_path, dry_run):
 
 
 def _sanitize_folder_or_file(folder_or_file):
+    """Sanitize folder or file name from .gitignore by removing whitespace and comments.
+    
+    Args:
+        folder_or_file: A line from .gitignore file
+    
+    Returns:
+        str: Cleaned folder/file name or None if line is a comment or empty
+    """
     folder_or_file = folder_or_file.strip()
-    if folder_or_file.endswith("/"):
-        # Remove trailing slash e.g.: '.tox/' -> '.tox'
-        folder_or_file = folder_or_file[:-1]
+    if not folder_or_file or folder_or_file.startswith('#'):
+        return None
     return folder_or_file
 
 
