@@ -207,7 +207,18 @@ def _recipe(name: str) -> Any:
     return import_from_str(".".join((pkg, "baker_recipes", recipe_name)))
 
 
-def make_recipe(baker_recipe_name, _quantity=None, _using="", **new_attrs):
+def make_recipe(baker_recipe_name, _quantity=None, _using='', **new_attrs):
+    """Make a recipe by name.
+
+    Args:
+        baker_recipe_name: The name of the recipe in format 'app_name.recipe_name'
+        _quantity: Number of instances to create (None means 1)
+        _using: Database alias to use
+        **new_attrs: Additional attributes to override recipe defaults
+
+    Returns:
+        A model instance or list of instances depending on _quantity
+    """
     return _recipe(baker_recipe_name).make(
         _quantity=_quantity, _using=_using, **new_attrs
     )
