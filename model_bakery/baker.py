@@ -538,11 +538,6 @@ class Baker(Generic[M]):
             self._handle_auto_now(instance, auto_now_keys)
 
             if _from_manager:
-                # Fetch the instance using the given Manager, e.g.
-                # 'objects'. This will ensure any additional code
-                # within its get_queryset() method (e.g. annotations)
-                # is run.
-                manager = getattr(self.model, _from_manager)
                 instance = cast(M, manager.get(pk=instance.pk))
 
         return instance
