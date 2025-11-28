@@ -848,7 +848,6 @@ def _save_related_objs(model, objects, _using=None) -> None:
     ]
 
     for fk in fk_fields:
-        fk_objects = []
         for obj in objects:
             fk_obj = getattr(obj, fk.name, None)
             if fk_obj and not fk_obj.pk:
