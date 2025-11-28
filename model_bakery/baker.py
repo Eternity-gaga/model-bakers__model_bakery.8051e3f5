@@ -650,30 +650,24 @@ class Baker(Generic[M]):
         instance.__class__.objects.filter(pk=instance.pk).update(**attrs)
 
     def _handle_one_to_many(self, instance: Model, attrs: Dict[str, Any]):
-        for key, values in attrs.items():
-            manager = getattr(instance, key)
+        """Handle one-to-many relationships by adding related objects to the instance.
+    
+        Args:
+            instance: The model instance being created
+            attrs: Dictionary of one-to-many relationship names and their values
+        """
+        if not attrs:
+            return
 
+        for key, values in attrs.items():
             if callable(values):
                 values = values()
 
+            related_manager = getattr(instance, key)
             for value in values:
-                # Django will handle any operation to persist nested non-persisted FK because
-                # save doesn't do so and, thus, raises constraint errors. That's why save()
-                # only gets called if the object doesn't have a pk and also doesn't hold fk
-                # pointers.
-                fks = any(
-                    fk
-                    for fk in value._meta.fields
-                    if isinstance(fk, (ForeignKey, OneToOneField))
-                )
-                if not value.pk and not fks:
+                if not value.pk:
                     value.save()
-
-            try:
-                manager.set(values, bulk=False, clear=True)
-            except TypeError:
-                # for many-to-many relationships the bulk keyword argument doesn't exist
-                manager.set(values, clear=True)
+                related_manager.add(value)
 
     def _handle_m2m(self, instance: Model):
         for key, values in self.m2m_dict.items():
