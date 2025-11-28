@@ -653,9 +653,6 @@ class Baker(Generic[M]):
         for key, values in attrs.items():
             manager = getattr(instance, key)
 
-            if callable(values):
-                values = values()
-
             for value in values:
                 # Django will handle any operation to persist nested non-persisted FK because
                 # save doesn't do so and, thus, raises constraint errors. That's why save()
