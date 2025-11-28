@@ -184,7 +184,6 @@ def prepare(
     fields you want to define its values by yourself.
     """
     attrs.update({"_fill_optional": _fill_optional})
-    baker = Baker.create(_model, _using=_using)
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
