@@ -79,17 +79,16 @@ def seed(seed: Union[int, float, str, bytes, bytearray, None]) -> None:
 
 
 @overload
-def make(
-    _model: Union[str, Type[M]],
-    _quantity: None = None,
-    make_m2m: bool = False,
-    _save_kwargs: Optional[Dict] = None,
-    _refresh_after_create: bool = False,
-    _create_files: bool = False,
-    _using: str = "",
-    _bulk_create: bool = False,
-    **attrs: Any,
-) -> M: ...
+def make(_model: Union[str, Type[M]], _quantity: None=None, make_m2m: bool=
+    False, _save_kwargs: Optional[Dict]=None, _refresh_after_create: bool=
+    False, _create_files: bool=False, _using: str='', _bulk_create: bool=
+    False, **attrs: Any) ->M:
+    """Create a persisted instance from a given model its associated models.
+
+    Baker fills the fields with random values, or you can specify which
+    fields you want to define its values by yourself.
+    """
+    pass
 
 
 @overload
