@@ -555,7 +555,6 @@ class Baker(Generic[M]):
             return
 
         kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
 
         make(related.field.model, **kwargs)
 
@@ -815,12 +814,11 @@ def get_required_values(
                 required_values[key] = value
 
             elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
-            else:
                 raise ValueError(
                     f"Required value '{item}' is of wrong type. Don't make baker sad."
                 )
+            else:
+                required_values[item] = getattr(field, item)
 
     return required_values
 
