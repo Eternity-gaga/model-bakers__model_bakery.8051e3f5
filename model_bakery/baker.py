@@ -453,31 +453,6 @@ class Baker(Generic[M]):
                         ]
                     else:
                         self.m2m_dict[field.name] = self.model_attrs.pop(field.name)
-            # is an _id relation that has a sequence defined
-            elif (
-                isinstance(field, (OneToOneField, ForeignKey))
-                and hasattr(field, "attname")
-                and field.attname in self.iterator_attrs
-            ):
-                self.model_attrs[field.attname] = next(
-                    self.iterator_attrs[field.attname]
-                )
-            elif field.name not in self.model_attrs:
-                if (
-                    not isinstance(field, ForeignKey)
-                    or hasattr(field, "attname")
-                    and field.attname not in self.model_attrs
-                ):
-                    self.model_attrs[field.name] = self.generate_value(
-                        field, commit_related
-                    )
-            elif callable(self.model_attrs[field.name]):
-                self.model_attrs[field.name] = self.model_attrs[field.name]()
-            elif field.name in self.iterator_attrs:
-                try:
-                    self.model_attrs[field.name] = next(self.iterator_attrs[field.name])
-                except StopIteration:
-                    raise RecipeIteratorEmpty(f"{field.name} iterator is empty.")
 
         instance = self.instance(
             self.model_attrs,
@@ -485,12 +460,6 @@ class Baker(Generic[M]):
             _from_manager=_from_manager,
             _save_kwargs=_save_kwargs,
         )
-        if commit:
-            for related in self.model._meta.related_objects:
-                self.create_by_related_name(instance, related)
-
-        if _refresh_after_create:
-            instance.refresh_from_db()
 
         return instance
 
