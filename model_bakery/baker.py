@@ -474,10 +474,7 @@ class Baker(Generic[M]):
             elif callable(self.model_attrs[field.name]):
                 self.model_attrs[field.name] = self.model_attrs[field.name]()
             elif field.name in self.iterator_attrs:
-                try:
-                    self.model_attrs[field.name] = next(self.iterator_attrs[field.name])
-                except StopIteration:
-                    raise RecipeIteratorEmpty(f"{field.name} iterator is empty.")
+                pass
 
         instance = self.instance(
             self.model_attrs,
