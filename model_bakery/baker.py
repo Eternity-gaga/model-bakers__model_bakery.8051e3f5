@@ -583,64 +583,33 @@ class Baker(Generic[M]):
         self.rel_attrs = {k: v for k, v in attrs.items() if is_rel_field(k)}
         self.rel_fields = [x.split("__")[0] for x in self.rel_attrs if is_rel_field(x)]
 
-    def _skip_field(self, field: Field) -> bool:  # noqa: C901
-        # check for fill optional argument
-        if isinstance(self.fill_in_optional, bool):
-            field.fill_optional = self.fill_in_optional
-        else:
-            field.fill_optional = field.name in self.fill_in_optional
+    def _skip_field(self, field: Field) ->bool:
+        """Determine whether a field should be skipped during model instance creation.
 
-        if _is_auto_datetime_field(field):
+        Returns:
+            bool: True if the field should be skipped, False otherwise.
+        """
+        if isinstance(field, AutoField):
             return True
-
+        if isinstance(field, OrderWrt):
+            return True
         if isinstance(field, FileField) and not self.create_files:
             return True
-
-        # Don't Skip related _id fields defined in the iterator attributes
-        if (
-            isinstance(field, (OneToOneField, ForeignKey))
-            and hasattr(field, "attname")
-            and field.attname in self.iterator_attrs
-        ):
-            return False
-
-        # Skip links to parent so parent is not created twice.
-        if isinstance(field, OneToOneField) and self._remote_field(field).parent_link:
+        if _is_auto_datetime_field(field):
             return True
-
-        other_fields_to_skip = [
-            AutoField,
-            OrderWrt,
-        ]
-
-        if BAKER_CONTENTTYPES:
-            other_fields_to_skip.extend([GenericRelation, GenericForeignKey])
-
-        if isinstance(field, tuple(other_fields_to_skip)):
-            return True
-
-        if all(  # noqa: SIM102
-            [
-                field.name not in self.model_attrs,
-                field.name not in self.rel_fields,
-                field.name not in self.attr_mapping,
-            ]
+        
+        # Skip fields that have defaults or are nullable unless explicitly filling optional fields
+        if not self.fill_in_optional and (
+            field.has_default()
+            or (field.null and not isinstance(field, (ForeignKey, OneToOneField)))
+            or (isinstance(field, (ForeignKey, OneToOneField)) and field.null)
         ):
-            # Django is quirky in that BooleanFields are always "blank",
-            # but have no default.
-            if not field.fill_optional and (
-                not issubclass(field.__class__, Field)
-                or field.has_default()
-                or (field.blank and not isinstance(field, BooleanField))
-            ):
-                return True
-
-        if field.name not in self.model_attrs:  # noqa: SIM102
-            if field.name not in self.rel_fields and (
-                not field.fill_optional and field.null
-            ):
-                return True
-
+            return True
+        
+        # Skip specific optional fields if fill_optional is a list and this field isn't in it
+        if isinstance(self.fill_in_optional, (list, tuple)) and field.name not in self.fill_in_optional:
+            return True
+        
         return False
 
     def _handle_auto_now(self, instance: Model, attrs: Dict[str, Any]):
