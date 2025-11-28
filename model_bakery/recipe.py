@@ -169,8 +169,6 @@ class Recipe(Generic[M]):
         defaults = {
             "_save_related": _save_related,
         }
-        if _quantity is not None:
-            defaults["_quantity"] = _quantity  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.prepare(
@@ -234,21 +232,29 @@ def foreign_key(
     return RecipeForeignKey(cast(Recipe[M], recipe), one_to_one)
 
 
-class related(Generic[M]):  # FIXME
+class related(Generic[M]):
+
     def __init__(self, *args: Union[str, Recipe[M]]) -> None:
-        self.related = []  # type: List[Recipe[M]]
-        for recipe in args:
-            if isinstance(recipe, Recipe):
-                self.related.append(recipe)
-            elif isinstance(recipe, str):
-                recipe = _load_recipe_from_calling_module(recipe)
-                if recipe:
-                    self.related.append(recipe)
-                else:
-                    raise RecipeNotFound
+        """Initialize with one or more recipes (either as strings or Recipe instances)."""
+        self.recipes = []
+        for arg in args:
+            if isinstance(arg, str):
+                try:
+                    recipe = baker._recipe(arg)
+                except (AttributeError, ImportError, ValueError):
+                    recipe = _load_recipe_from_calling_module(arg)
+                self.recipes.append(recipe)
             else:
-                raise TypeError("Not a recipe")
+                self.recipes.append(arg)
 
     def make(self) -> List[Union[M, List[M]]]:
-        """Persist objects to m2m relation."""
-        return [m.make() for m in self.related]
+        """Persist objects to m2m relation.
+        
+        Returns:
+            List of created model instances for each provided recipe.
+        """
+        result = []
+        for recipe in self.recipes:
+            if isinstance(recipe, Recipe):
+                result.append(recipe.make())
+        return result
