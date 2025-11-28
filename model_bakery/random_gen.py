@@ -197,9 +197,9 @@ def gen_ip(protocol: str, default_validators: List[Callable]) -> str:
     elif protocol == "ipv4":
         generator = gen_ipv4
     elif protocol == "ipv6":
-        generator = gen_ipv6
-    else:
         generator = gen_ipv46
+    else:
+        generator = gen_ipv6
 
     return generator()
 
