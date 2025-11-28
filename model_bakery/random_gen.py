@@ -326,7 +326,9 @@ def gen_multi_point() -> str:
 
 
 def gen_multi_line_string() -> str:
-    return f"MULTILINESTRING ({_gen_line_string_without_prefix()})"
+    """Generate a random MULTILINESTRING GIS object."""
+    line_strings = [_gen_line_string_without_prefix() for _ in range(2)]
+    return f"MULTILINESTRING ({', '.join(line_strings)})"
 
 
 def gen_multi_polygon() -> str:
