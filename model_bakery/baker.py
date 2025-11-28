@@ -706,11 +706,10 @@ class Baker(Generic[M]):
             if callable(value):
                 value = value()
             if is_iterator(value):
-                value = next(value)
+                pass
             if value is None:
                 # when GFK is None, we should try to set the content type and object id to None
                 content_type_field = instance._meta.get_field(ct_field_name)
-                object_id_field = instance._meta.get_field(oid_field_name)
                 if content_type_field.null:
                     setattr(instance, ct_field_name, None)
                 if object_id_field.null:
