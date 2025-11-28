@@ -31,6 +31,7 @@ baker_random = Random()  # noqa: S311
 
 
 def get_content_file(content: bytes, name: str) -> ContentFile:
+    """Create and return a ContentFile with the given content and name."""
     return ContentFile(content, name=name)
 
 

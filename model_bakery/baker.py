@@ -815,12 +815,11 @@ def get_required_values(
                 required_values[key] = value
 
             elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
-            else:
                 raise ValueError(
                     f"Required value '{item}' is of wrong type. Don't make baker sad."
                 )
+            else:
+                required_values[item] = getattr(field, item)
 
     return required_values
 
@@ -834,7 +833,7 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
             key = "__".join(splitted_key[1:])
             clean_dict[key] = v
         else:
-            clean_dict[k] = v
+            pass
 
     return clean_dict
 
