@@ -85,8 +85,13 @@ def gen_float() -> float:
 
 
 def gen_decimal(max_digits: int, decimal_places: int) -> Decimal:
-    def num_as_str(x: int) -> str:
-        return "".join([str(baker_random.randint(0, 9)) for _ in range(x)])
+    def num_as_str(x: int) ->str:
+        """Generate a random numeric string of length x"""
+        if x <= 0:
+            return ""
+        first_digit = str(baker_random.randint(1, 9))
+        remaining_digits = "".join(str(baker_random.randint(0, 9)) for _ in range(x - 1))
+        return first_digit + remaining_digits
 
     if decimal_places:
         return Decimal(
