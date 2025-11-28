@@ -181,7 +181,6 @@ def gen_ip(protocol: str, default_validators: List[Callable]) -> str:
     protocol = (protocol or "").lower()
 
     if not protocol:
-        field_validator = default_validators[0]
         dummy_ipv4 = "1.1.1.1"
         dummy_ipv6 = "FE80::0202:B3FF:FE1E:8329"
         try:
