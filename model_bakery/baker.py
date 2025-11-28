@@ -644,10 +644,16 @@ class Baker(Generic[M]):
         return False
 
     def _handle_auto_now(self, instance: Model, attrs: Dict[str, Any]):
-        if not attrs:
-            return
-
-        instance.__class__.objects.filter(pk=instance.pk).update(**attrs)
+        """Handle fields with auto_now or auto_now_add attributes.
+    
+        These fields are automatically updated by Django during save,
+        so we don't need to do anything special here.
+        """
+        for field_name in attrs:
+            # Just ensure the field is set on the instance
+            # Django will handle the auto_now/auto_now_add logic during save
+            if hasattr(instance, field_name):
+                setattr(instance, field_name, attrs[field_name])
 
     def _handle_one_to_many(self, instance: Model, attrs: Dict[str, Any]):
         for key, values in attrs.items():
