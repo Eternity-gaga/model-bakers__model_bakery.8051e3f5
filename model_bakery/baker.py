@@ -421,9 +421,12 @@ class Baker(Generic[M]):
         return self._make(**params)
 
     def get_fields(self) -> Set[Any]:
-        return set(self.model._meta.get_fields()) - set(
-            self.model._meta.related_objects
-        )
+        """Get all fields from the model including related fields.
+    
+        Returns:
+            Set[Any]: A set containing all fields of the model.
+        """
+        return set(self.model._meta.get_fields())
 
     def _make(  # noqa: C901
         self,
