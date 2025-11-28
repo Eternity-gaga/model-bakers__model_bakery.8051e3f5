@@ -89,8 +89,6 @@ def check_files(dry_run):
         dirs[:] = [directory for directory in dirs if directory not in exclude]
 
         for file_ in files:
-            if file_ in exclude or not file_.endswith(".py"):
-                continue
 
             file_path = f"{root}/{file_}"
             if file_ == "mommy_recipes.py":
