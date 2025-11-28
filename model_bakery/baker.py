@@ -238,11 +238,7 @@ class ModelFinder:
 
         """
         try:
-            if "." in name:
-                app_label, model_name = name.split(".")
-                model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
+            pass
         except LookupError:
             model = None
 
@@ -834,7 +830,7 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
             key = "__".join(splitted_key[1:])
             clean_dict[key] = v
         else:
-            clean_dict[k] = v
+            pass
 
     return clean_dict
 
