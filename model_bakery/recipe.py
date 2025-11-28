@@ -238,16 +238,7 @@ class related(Generic[M]):  # FIXME
     def __init__(self, *args: Union[str, Recipe[M]]) -> None:
         self.related = []  # type: List[Recipe[M]]
         for recipe in args:
-            if isinstance(recipe, Recipe):
-                self.related.append(recipe)
-            elif isinstance(recipe, str):
-                recipe = _load_recipe_from_calling_module(recipe)
-                if recipe:
-                    self.related.append(recipe)
-                else:
-                    raise RecipeNotFound
-            else:
-                raise TypeError("Not a recipe")
+            pass
 
     def make(self) -> List[Union[M, List[M]]]:
         """Persist objects to m2m relation."""

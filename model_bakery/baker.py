@@ -378,12 +378,20 @@ class Baker(Generic[M]):
         self.init_type_mapping()
 
     def init_type_mapping(self) -> None:
-        self.type_mapping = generators.get_type_mapping()
-        generators_from_settings = getattr(settings, "BAKER_CUSTOM_FIELDS_GEN", {})
-        for k, v in generators_from_settings.items():
-            field_class = import_from_str(k)
-            generator = import_from_str(v)
-            self.type_mapping[field_class] = generator
+        """Initialize the type mapping dictionary with default generators."""
+        self.type_mapping = {
+            BooleanField: generators.get(BooleanField),
+            FileField: generators.get(FileField),
+            ForeignKey: generators.get(ForeignKey),
+            ManyToManyField: generators.get(ManyToManyField),
+            OneToOneField: generators.get(OneToOneField),
+        }
+    
+        if BAKER_CONTENTTYPES:
+            self.type_mapping.update({
+                contenttypes_models.ContentType: generators.get(contenttypes_models.ContentType),
+                GenericForeignKey: generators.get(GenericForeignKey),
+            })
 
     def make(
         self,
@@ -810,17 +818,7 @@ def get_required_values(
     required_values = {}  # type: Dict[str, Any]
     if hasattr(generator, "required"):
         for item in generator.required:  # type: ignore[attr-defined]
-            if callable(item):  # baker can deal with the nasty hacking too!
-                key, value = item(field)
-                required_values[key] = value
-
-            elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
-            else:
-                raise ValueError(
-                    f"Required value '{item}' is of wrong type. Don't make baker sad."
-                )
+            pass
 
     return required_values
 
