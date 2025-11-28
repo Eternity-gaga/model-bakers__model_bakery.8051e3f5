@@ -246,7 +246,16 @@ def gen_array():
 
 
 def gen_json():
-    return {}
+    """Generate a random JSON-compatible dictionary."""
+    return {
+        "key1": gen_string(10),
+        "key2": gen_integer(),
+        "key3": gen_boolean(),
+        "key4": [gen_string(5) for _ in range(3)],
+        "key5": {
+            "nested_key": gen_float()
+        }
+    }
 
 
 def gen_hstore():
