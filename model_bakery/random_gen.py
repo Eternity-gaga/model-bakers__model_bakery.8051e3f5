@@ -355,13 +355,14 @@ def gen_pg_numbers_range(number_cast: Callable[[int], Any]) -> Callable:
 
 
 def gen_date_range():
+    """Generate a random date range."""
     try:
         from psycopg.types.range import DateRange
     except ImportError:
         from psycopg2.extras import DateRange
 
     base_date = gen_date()
-    interval = gen_interval(offset=24 * 60 * 60 * 1000)  # force at least 1 day interval
+    interval = timedelta(days=gen_integer(1, 365))  # Generate interval between 1-365 days
     args = sorted([base_date - interval, base_date + interval])
     return DateRange(*args)
 
