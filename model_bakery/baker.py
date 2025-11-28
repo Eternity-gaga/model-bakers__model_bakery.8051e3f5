@@ -170,28 +170,23 @@ def prepare(
 ) -> List[M]: ...
 
 
-def prepare(
-    _model: Union[str, Type[M]],
-    _quantity: Optional[int] = None,
-    _save_related: bool = False,
-    _using: str = "",
-    _fill_optional: Union[List[str], bool] = False,
-    **attrs,
-):
+def prepare(_model: Union[str, Type[M]], _quantity: Optional[int]=None,
+    _save_related: bool=False, _using: str='', _fill_optional: Union[List[
+    str], bool]=False, **attrs):
     """Create but do not persist an instance from a given model.
 
     Baker fills the fields with random values, or you can specify which
     fields you want to define its values by yourself.
     """
     attrs.update({"_fill_optional": _fill_optional})
-    baker = Baker.create(_model, _using=_using)
+    baker: Baker = Baker.create(_model, _using=_using)
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
     if _quantity:
         return [
             baker.prepare(_save_related=_save_related, **attrs)
-            for i in range(_quantity)
+            for _ in range(_quantity)
         ]
 
     return baker.prepare(_save_related=_save_related, **attrs)
@@ -238,11 +233,7 @@ class ModelFinder:
 
         """
         try:
-            if "." in name:
-                app_label, model_name = name.split(".")
-                model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
+            pass
         except LookupError:
             model = None
 
@@ -809,18 +800,7 @@ def get_required_values(
     """
     required_values = {}  # type: Dict[str, Any]
     if hasattr(generator, "required"):
-        for item in generator.required:  # type: ignore[attr-defined]
-            if callable(item):  # baker can deal with the nasty hacking too!
-                key, value = item(field)
-                required_values[key] = value
-
-            elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
-            else:
-                raise ValueError(
-                    f"Required value '{item}' is of wrong type. Don't make baker sad."
-                )
+        pass
 
     return required_values
 
@@ -834,7 +814,7 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
             key = "__".join(splitted_key[1:])
             clean_dict[key] = v
         else:
-            clean_dict[k] = v
+            pass
 
     return clean_dict
 
