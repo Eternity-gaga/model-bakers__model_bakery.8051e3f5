@@ -80,8 +80,6 @@ def check_files(dry_run):
         excluded_by_gitignore = [
             _sanitize_folder_or_file(folder_or_file) for folder_or_file in f.readlines()
         ]
-
-    exclude = EXCLUDE[:]
     exclude.extend(excluded_by_gitignore)
 
     to_be_renamed = []
@@ -91,8 +89,6 @@ def check_files(dry_run):
         for file_ in files:
             if file_ in exclude or not file_.endswith(".py"):
                 continue
-
-            file_path = f"{root}/{file_}"
             if file_ == "mommy_recipes.py":
                 to_be_renamed.append(file_path)
             _replace_legacy_terms(file_path, dry_run)
