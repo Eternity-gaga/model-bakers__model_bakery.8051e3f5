@@ -293,7 +293,8 @@ gen_m2m.required = [_fk_model, "_using"]  # type: ignore[attr-defined]
 
 
 def gen_coord() -> float:
-    return baker_random.uniform(0, 1)
+    """Generate a random geographic coordinate value."""
+    return baker_random.uniform(-180.0, 180.0)
 
 
 def gen_coords() -> str:
