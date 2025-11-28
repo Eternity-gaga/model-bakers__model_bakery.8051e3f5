@@ -753,29 +753,6 @@ class Baker(Generic[M]):
                 self._remote_field(field).model, contenttypes_models.ContentType
             )
             is_generic_fk = isinstance(field, GenericForeignKey)
-        if is_generic_fk:
-            generator = self.type_mapping[GenericForeignKey]
-        # we only use default unless the field is overwritten in `self.rel_fields`
-        elif field.has_default() and field.name not in self.rel_fields:
-            if callable(field.default):
-                return field.default()
-            return field.default
-        elif getattr(field, "db_default", NOT_PROVIDED) != NOT_PROVIDED:
-            return field.db_default
-        elif field.name in self.attr_mapping:
-            generator = self.attr_mapping[field.name]
-        elif field.choices:
-            generator = random_gen.gen_from_choices(field.choices)
-        elif is_content_type_fk:
-            generator = self.type_mapping[contenttypes_models.ContentType]
-        elif generators.get(field.__class__):
-            generator = generators.get(field.__class__)
-        elif field.__class__ in self.type_mapping:
-            generator = self.type_mapping[field.__class__]
-        else:
-            raise TypeError(
-                f"field {field.name} type {field.__class__} is not supported by baker."
-            )
 
         # attributes like max_length, decimal_places are taken into account when
         # generating the value.
