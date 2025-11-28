@@ -570,11 +570,6 @@ class Baker(Generic[M]):
             wrong_fields = set(self.fill_in_optional) - {
                 f.name for f in self.get_fields()
             }
-            if wrong_fields:
-                raise AttributeError(
-                    f"_fill_optional field(s) {list(wrong_fields)} are not "
-                    f"related to model {self.model.__name__}"
-                )
 
         self.iterator_attrs = {
             k: v for k, v in attrs.items() if isinstance(v, collections.abc.Iterator)
