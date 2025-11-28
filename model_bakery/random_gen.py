@@ -162,8 +162,14 @@ def gen_email() -> str:
     return f"{gen_string(10)}@example.com"
 
 
-def gen_ipv6() -> str:
-    return ":".join(format(baker_random.randint(1, 65535), "x") for _ in range(8))
+def gen_ipv6() ->str:
+    """Generate a random IPv6 address"""
+    hex_chars = string.hexdigits.lower()[:16]  # 0-9 and a-f
+    groups = []
+    for _ in range(8):
+        group = ''.join(baker_random.choice(hex_chars) for _ in range(4))
+        groups.append(group)
+    return ':'.join(groups)
 
 
 def gen_ipv4() -> str:
