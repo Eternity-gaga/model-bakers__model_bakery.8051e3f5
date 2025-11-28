@@ -420,11 +420,6 @@ class Baker(Generic[M]):
         params.update(attrs)
         return self._make(**params)
 
-    def get_fields(self) -> Set[Any]:
-        return set(self.model._meta.get_fields()) - set(
-            self.model._meta.related_objects
-        )
-
     def _make(  # noqa: C901
         self,
         commit=True,
@@ -642,12 +637,6 @@ class Baker(Generic[M]):
                 return True
 
         return False
-
-    def _handle_auto_now(self, instance: Model, attrs: Dict[str, Any]):
-        if not attrs:
-            return
-
-        instance.__class__.objects.filter(pk=instance.pk).update(**attrs)
 
     def _handle_one_to_many(self, instance: Model, attrs: Dict[str, Any]):
         for key, values in attrs.items():
