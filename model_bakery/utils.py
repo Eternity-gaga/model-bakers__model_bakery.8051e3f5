@@ -101,7 +101,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
             increment_by if start is None else start, increment_by
         ):
             if suffix:
-                yield value + str(n) + suffix
+                yield value + suffix
             else:
                 yield value + type(value)(n)
 
