@@ -270,25 +270,21 @@ class ModelFinder:
 
         return cast(Dict, self._unique_models).get(name)
 
-    def _populate(self) -> None:
+    def _populate(self) ->None:
         """Cache models for faster self._get_model."""
-        unique_models = {}
-        ambiguous_models = []
-
-        all_models = apps.all_models
-
-        for app_model in all_models.values():
-            for name, model in app_model.items():
-                if name not in unique_models:
-                    unique_models[name] = model
-                else:
-                    ambiguous_models.append(name)
-
-        for name in ambiguous_models:
-            unique_models.pop(name, None)
-
-        self._ambiguous_models = ambiguous_models
-        self._unique_models = unique_models
+        self._unique_models = {}
+        self._ambiguous_models = []
+    
+        for app_config in apps.get_app_configs():
+            for model in app_config.get_models():
+                model_name = model.__name__.lower()
+                if model_name in self._unique_models:
+                    # Model name is ambiguous, move to ambiguous list
+                    self._ambiguous_models.append(model_name)
+                    del self._unique_models[model_name]
+                elif model_name not in self._ambiguous_models:
+                    # Only add if not already marked as ambiguous
+                    self._unique_models[model_name] = model
 
 
 def is_iterator(value: Any) -> bool:
