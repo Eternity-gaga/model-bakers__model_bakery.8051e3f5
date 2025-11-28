@@ -560,28 +560,28 @@ class Baker(Generic[M]):
         make(related.field.model, **kwargs)
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
-        def is_rel_field(x: str):
-            return "__" in x
+        """Clean and organize attributes passed to baker.
 
-        self.fill_in_optional = attrs.pop("_fill_optional", False)
-        # error for non existing fields
-        if isinstance(self.fill_in_optional, (tuple, list, set)):
-            # parents and relations
-            wrong_fields = set(self.fill_in_optional) - {
-                f.name for f in self.get_fields()
-            }
-            if wrong_fields:
-                raise AttributeError(
-                    f"_fill_optional field(s) {list(wrong_fields)} are not "
-                    f"related to model {self.model.__name__}"
-                )
+        This method separates regular model attributes from related fields attributes
+        (those containing '__') and handles iterator attributes specially.
+        """
+        self.model_attrs = {}
+        self.rel_attrs = {}
+        self.iterator_attrs = {}
+        self.rel_fields = []
 
-        self.iterator_attrs = {
-            k: v for k, v in attrs.items() if isinstance(v, collections.abc.Iterator)
-        }
-        self.model_attrs = {k: v for k, v in attrs.items() if not is_rel_field(k)}
-        self.rel_attrs = {k: v for k, v in attrs.items() if is_rel_field(k)}
-        self.rel_fields = [x.split("__")[0] for x in self.rel_attrs if is_rel_field(x)]
+        for k, v in attrs.items():
+            if is_iterator(v):
+                self.iterator_attrs[k] = v
+            elif "__" in k:
+                self.rel_fields.append(k.split("__")[0])
+                self.rel_attrs[k] = v
+            else:
+                self.model_attrs[k] = v
+
+        # Handle _fill_optional specially since it's passed in attrs but isn't a model field
+        if "_fill_optional" in self.model_attrs:
+            self.fill_in_optional = self.model_attrs.pop("_fill_optional")
 
     def _skip_field(self, field: Field) -> bool:  # noqa: C901
         # check for fill optional argument
