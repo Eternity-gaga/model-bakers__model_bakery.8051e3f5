@@ -425,71 +425,46 @@ class Baker(Generic[M]):
             self.model._meta.related_objects
         )
 
-    def _make(  # noqa: C901
-        self,
-        commit=True,
-        commit_related=True,
-        _save_kwargs=None,
-        _refresh_after_create=False,
-        _from_manager=None,
-        **attrs: Any,
-    ) -> M:
-        _save_kwargs = _save_kwargs or {}
-        if self._using:
-            _save_kwargs["using"] = self._using
-
+    def _make(self, commit=True, commit_related=True, _save_kwargs=None,
+        _refresh_after_create=False, _from_manager=None, **attrs: Any) -> M:
+        """Create an instance of the model, optionally saving it to the database.
+    
+        Args:
+            commit: Whether to save the instance to the database
+            commit_related: Whether to save related objects when commit=False
+            _save_kwargs: Additional kwargs to pass to save()
+            _refresh_after_create: Whether to refresh the instance from DB after save
+            _from_manager: Which manager to use when refreshing
+            **attrs: Attributes to set on the model instance
+        
+        Returns:
+            The created model instance
+        """
         self._clean_attrs(attrs)
+        _save_kwargs = _save_kwargs or {}
+
+        model_attrs = {}
         for field in self.get_fields():
             if self._skip_field(field):
                 continue
 
+            if field.name in self.iterator_attrs:
+                value = next(self.iterator_attrs[field.name])
+            elif field.name in self.model_attrs:
+                value = self.model_attrs[field.name]
+            else:
+                value = self.generate_value(field, commit=commit or commit_related)
+
             if isinstance(field, ManyToManyField):
-                if field.name not in self.model_attrs:
-                    self.m2m_dict[field.name] = self.m2m_value(field)
-                else:
-                    if field.name in self.iterator_attrs:
-                        self.model_attrs[field.name] = [
-                            next(self.iterator_attrs[field.name])
-                        ]
-                    else:
-                        self.m2m_dict[field.name] = self.model_attrs.pop(field.name)
-            # is an _id relation that has a sequence defined
-            elif (
-                isinstance(field, (OneToOneField, ForeignKey))
-                and hasattr(field, "attname")
-                and field.attname in self.iterator_attrs
-            ):
-                self.model_attrs[field.attname] = next(
-                    self.iterator_attrs[field.attname]
-                )
-            elif field.name not in self.model_attrs:
-                if (
-                    not isinstance(field, ForeignKey)
-                    or hasattr(field, "attname")
-                    and field.attname not in self.model_attrs
-                ):
-                    self.model_attrs[field.name] = self.generate_value(
-                        field, commit_related
-                    )
-            elif callable(self.model_attrs[field.name]):
-                self.model_attrs[field.name] = self.model_attrs[field.name]()
-            elif field.name in self.iterator_attrs:
-                try:
-                    self.model_attrs[field.name] = next(self.iterator_attrs[field.name])
-                except StopIteration:
-                    raise RecipeIteratorEmpty(f"{field.name} iterator is empty.")
+                self.m2m_dict[field.name] = value
+            else:
+                model_attrs[field.name] = value
 
         instance = self.instance(
-            self.model_attrs,
-            _commit=commit,
-            _from_manager=_from_manager,
-            _save_kwargs=_save_kwargs,
+            model_attrs, _commit=commit, _save_kwargs=_save_kwargs, _from_manager=_from_manager
         )
-        if commit:
-            for related in self.model._meta.related_objects:
-                self.create_by_related_name(instance, related)
 
-        if _refresh_after_create:
+        if commit and _refresh_after_create:
             instance.refresh_from_db()
 
         return instance
