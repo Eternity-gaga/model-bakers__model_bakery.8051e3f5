@@ -149,14 +149,15 @@ if DateTimeRangeField:
 # Add GIS fields
 
 
-def get_type_mapping() -> Dict[Type, Callable]:
-    from .content_types import default_contenttypes_mapping
-    from .gis import default_gis_mapping
-
-    mapping = default_mapping.copy()
-    mapping.update(default_contenttypes_mapping)
-    mapping.update(default_gis_mapping)
-    return mapping.copy()
+def get_type_mapping() ->Dict[Type, Callable]:
+    """Return a combined mapping of default and user-defined field type generators.
+    
+    Returns:
+        A dictionary mapping Django field types to generator functions, combining
+        both the default mappings and any user-defined mappings (with user mappings
+        taking precedence).
+    """
+    return {**default_mapping, **user_mapping}
 
 
 user_mapping = {}
