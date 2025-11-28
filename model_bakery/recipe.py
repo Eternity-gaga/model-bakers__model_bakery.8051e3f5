@@ -36,56 +36,33 @@ class Recipe(Generic[M]):
         # _iterator_backups will hold values of the form (backup_iterator, usable_iterator).
         self._iterator_backups = {}  # type: Dict[str, Any]
 
-    def _mapping(  # noqa: C901
-        self, _using: str, new_attrs: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        _save_related = new_attrs.get("_save_related", True)
-        _quantity = new_attrs.get("_quantity", 1)
-        rel_fields_attrs = {k: v for k, v in new_attrs.items() if "__" in k}
-        new_attrs = {k: v for k, v in new_attrs.items() if "__" not in k}
-        mapping = self.attr_mapping.copy()
-        for k, v in self.attr_mapping.items():
-            # do not generate values if field value is provided
-            if k in new_attrs:
+    def _mapping(self, _using: str, new_attrs: Dict[str, Any]) ->Dict[str, Any]:
+        """Combine recipe attributes with new attributes, handling iterator backups."""
+        result = {}
+        for name, value in self.attr_mapping.items():
+            if name in new_attrs:
                 continue
-            elif isinstance(v, collections.abc.Iterator):
-                if isinstance(self._model, str):
-                    m = finder.get_model(self._model)
+            if isinstance(value, collections.abc.Iterator):
+                if name not in self._iterator_backups:
+                    self._iterator_backups[name] = itertools.tee(value)
+                    result[name] = self._iterator_backups[name][1]
                 else:
-                    m = self._model
-                if k not in self._iterator_backups or not m.objects.exists():
-                    self._iterator_backups[k] = itertools.tee(
-                        self._iterator_backups.get(k, [v])[0]
-                    )
-                mapping[k] = self._iterator_backups[k][1]
-            elif isinstance(v, RecipeForeignKey):
-                attrs = {}
-                # Remove any related field attrs from the recipe attrs before filtering
-                for key, _value in list(rel_fields_attrs.items()):
-                    if key.startswith(f"{k}__"):
-                        attrs[key] = rel_fields_attrs.pop(key)
-                recipe_attrs = baker.filter_rel_attrs(k, **attrs)
-                if _save_related:
-                    # Create a unique foreign key for each quantity if one_to_one required
-                    if v.one_to_one is True:
-                        rel_gen = [
-                            v.recipe.make(_using=_using, **recipe_attrs)
-                            for _ in range(_quantity)
-                        ]
-                        mapping[k] = itertools.cycle(rel_gen)
-                    # Otherwise create shared foreign key for each quantity
-                    else:
-                        mapping[k] = v.recipe.make(_using=_using, **recipe_attrs)
+                    result[name] = self._iterator_backups[name][1]
+            else:
+                result[name] = copy.deepcopy(value)
+    
+        # Add new attributes, overriding any existing ones
+        for name, value in new_attrs.items():
+            if isinstance(value, collections.abc.Iterator):
+                if name not in self._iterator_backups:
+                    self._iterator_backups[name] = itertools.tee(value)
+                    result[name] = self._iterator_backups[name][1]
                 else:
-                    mapping[k] = v.recipe.prepare(_using=_using, **recipe_attrs)
-            elif isinstance(v, related):
-                mapping[k] = v.make
-            elif isinstance(v, collections.abc.Container):
-                mapping[k] = copy.deepcopy(v)
-
-        mapping.update(new_attrs)
-        mapping.update(rel_fields_attrs)
-        return mapping
+                    result[name] = self._iterator_backups[name][1]
+            else:
+                result[name] = value
+    
+        return result
 
     @overload
     def make(
@@ -133,10 +110,6 @@ class Recipe(Generic[M]):
             defaults["_refresh_after_create"] = _refresh_after_create
         if _create_files is not None:
             defaults["_create_files"] = _create_files
-        if _bulk_create is not None:
-            defaults["_bulk_create"] = _bulk_create
-        if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
