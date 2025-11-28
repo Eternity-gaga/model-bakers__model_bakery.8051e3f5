@@ -251,4 +251,8 @@ class related(Generic[M]):  # FIXME
 
     def make(self) -> List[Union[M, List[M]]]:
         """Persist objects to m2m relation."""
-        return [m.make() for m in self.related]
+        result = []
+        for recipe in self.related:
+            created = recipe.make()
+            result.append(created)
+        return result
