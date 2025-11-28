@@ -70,8 +70,14 @@ def _valid_quantity(quantity: Optional[Union[str, int]]) -> bool:
     return quantity is not None and (not isinstance(quantity, int) or quantity < 1)
 
 
-def _is_auto_datetime_field(field: Field) -> bool:
-    return getattr(field, "auto_now_add", False) or getattr(field, "auto_now", False)
+def _is_auto_datetime_field(field: Field) ->bool:
+    """Check if the field is an auto-generated datetime field (auto_now or auto_now_add)."""
+    from django.db.models import DateTimeField, DateField
+    
+    return (
+        isinstance(field, (DateTimeField, DateField)) and 
+        (getattr(field, 'auto_now', False) or getattr(field, 'auto_now_add', False))
+    )
 
 
 def seed(seed: Union[int, float, str, bytes, bytearray, None]) -> None:
@@ -798,30 +804,29 @@ class Baker(Generic[M]):
         return generator(**generator_attrs)
 
 
-def get_required_values(
-    generator: Callable, field: Field
-) -> Dict[str, Union[bool, int, str, List[Callable]]]:
+def get_required_values(generator: Callable, field: Field) ->Dict[str,
+    Union[bool, int, str, List[Callable]]]:
     """Get required values for a generator from the field.
 
     If required value is a function, calls it with field as argument. If
     required value is a string, simply fetch the value from the field
     and return.
     """
-    required_values = {}  # type: Dict[str, Any]
-    if hasattr(generator, "required"):
-        for item in generator.required:  # type: ignore[attr-defined]
-            if callable(item):  # baker can deal with the nasty hacking too!
-                key, value = item(field)
-                required_values[key] = value
-
-            elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
+    import inspect
+    params = inspect.signature(generator).parameters
+    required_values = {}
+    
+    for param in params:
+        if param == 'self':
+            continue
+            
+        if hasattr(field, param):
+            attr = getattr(field, param)
+            if callable(attr):
+                required_values[param] = attr(field)
             else:
-                raise ValueError(
-                    f"Required value '{item}' is of wrong type. Don't make baker sad."
-                )
-
+                required_values[param] = attr
+                
     return required_values
 
 
