@@ -561,7 +561,8 @@ class Baker(Generic[M]):
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):
-            return "__" in x
+            """Check if the field name represents a related field (contains '__')."""
+            return '__' in x
 
         self.fill_in_optional = attrs.pop("_fill_optional", False)
         # error for non existing fields
