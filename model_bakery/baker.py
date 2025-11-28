@@ -170,28 +170,23 @@ def prepare(
 ) -> List[M]: ...
 
 
-def prepare(
-    _model: Union[str, Type[M]],
-    _quantity: Optional[int] = None,
-    _save_related: bool = False,
-    _using: str = "",
-    _fill_optional: Union[List[str], bool] = False,
-    **attrs,
-):
+def prepare(_model: Union[str, Type[M]], _quantity: Optional[int]=None,
+    _save_related: bool=False, _using: str='', _fill_optional: Union[List[
+    str], bool]=False, **attrs):
     """Create but do not persist an instance from a given model.
 
     Baker fills the fields with random values, or you can specify which
     fields you want to define its values by yourself.
     """
     attrs.update({"_fill_optional": _fill_optional})
-    baker = Baker.create(_model, _using=_using)
+    baker: Baker = Baker.create(_model, _using=_using)
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
     if _quantity:
         return [
             baker.prepare(_save_related=_save_related, **attrs)
-            for i in range(_quantity)
+            for _ in range(_quantity)
         ]
 
     return baker.prepare(_save_related=_save_related, **attrs)
@@ -547,17 +542,34 @@ class Baker(Generic[M]):
 
         return instance
 
-    def create_by_related_name(
-        self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
-    ) -> None:
-        rel_name = related.get_accessor_name()
-        if not rel_name or rel_name not in self.rel_fields:
+    def create_by_related_name(self, instance: Model, related: Union[
+        ManyToOneRel, OneToOneRel]) ->None:
+        """Create related objects for a model instance based on the related name."""
+        related_name = related.get_accessor_name()
+        if not related_name:
             return
 
-        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
+        if related_name in self.rel_attrs:
+            value = self.rel_attrs[related_name]
+            if callable(value):
+                value = value()
 
-        make(related.field.model, **kwargs)
+            if is_iterator(value):
+                value = list(value)
+
+            if isinstance(value, (list, tuple)):
+                related_manager = getattr(instance, related_name)
+                related_model = related.related_model
+                baker = Baker.create(related_model, _using=self._using)
+                created = [baker.make(**v) if isinstance(v, dict) else v for v in value]
+                related_manager.set(created)
+            else:
+                if isinstance(value, dict):
+                    related_model = related.related_model
+                    baker = Baker.create(related_model, _using=self._using)
+                    value = baker.make(**value)
+                setattr(instance, related_name, value)
+                instance.save()
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):
@@ -815,12 +827,11 @@ def get_required_values(
                 required_values[key] = value
 
             elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
-            else:
                 raise ValueError(
                     f"Required value '{item}' is of wrong type. Don't make baker sad."
                 )
+            else:
+                required_values[item] = getattr(field, item)
 
     return required_values
 
@@ -834,7 +845,7 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
             key = "__".join(splitted_key[1:])
             clean_dict[key] = v
         else:
-            clean_dict[k] = v
+            pass
 
     return clean_dict
 
