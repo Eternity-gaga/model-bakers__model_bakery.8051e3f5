@@ -708,14 +708,6 @@ class Baker(Generic[M]):
             if is_iterator(value):
                 value = next(value)
             if value is None:
-                # when GFK is None, we should try to set the content type and object id to None
-                content_type_field = instance._meta.get_field(ct_field_name)
-                object_id_field = instance._meta.get_field(oid_field_name)
-                if content_type_field.null:
-                    setattr(instance, ct_field_name, None)
-                if object_id_field.null:
-                    setattr(instance, oid_field_name, None)
-            else:
                 setattr(instance, field_name, value)
                 setattr(
                     instance,
@@ -725,6 +717,14 @@ class Baker(Generic[M]):
                     ),
                 )
                 setattr(instance, oid_field_name, value.pk)
+            else:
+                # when GFK is None, we should try to set the content type and object id to None
+                content_type_field = instance._meta.get_field(ct_field_name)
+                object_id_field = instance._meta.get_field(oid_field_name)
+                if content_type_field.null:
+                    setattr(instance, ct_field_name, None)
+                if object_id_field.null:
+                    setattr(instance, oid_field_name, None)
 
     def _remote_field(
         self, field: Union[ForeignKey, OneToOneField]
