@@ -337,7 +337,12 @@ class Baker(Generic[M]):
 
     @classmethod
     def seed(cls, seed: Union[int, float, str, bytes, bytearray, None]) -> None:
-        random_gen.baker_random.seed(seed)
+        """Set the global seed for random value generation.
+    
+        Args:
+            seed: The seed value to use for random generation. Can be any hashable type.
+                  If None, random generation will not be seeded.
+        """
         cls._global_seed = seed
 
     @classmethod
