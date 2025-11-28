@@ -176,32 +176,29 @@ def gen_ipv46() -> str:
 
 
 def gen_ip(protocol: str, default_validators: List[Callable]) -> str:
-    from django.core.exceptions import ValidationError
-
-    protocol = (protocol or "").lower()
-
-    if not protocol:
-        field_validator = default_validators[0]
-        dummy_ipv4 = "1.1.1.1"
-        dummy_ipv6 = "FE80::0202:B3FF:FE1E:8329"
-        try:
-            field_validator(dummy_ipv4)
-            field_validator(dummy_ipv6)
-            generator = gen_ipv46
-        except ValidationError:
-            try:
-                field_validator(dummy_ipv4)
-                generator = gen_ipv4
-            except ValidationError:
-                generator = gen_ipv6
-    elif protocol == "ipv4":
-        generator = gen_ipv4
-    elif protocol == "ipv6":
-        generator = gen_ipv6
+    """Generate an IP address based on protocol and validate it.
+    
+    Args:
+        protocol: The IP protocol to use ('ipv4', 'ipv6', or 'ipv46')
+        default_validators: List of validator functions to validate the generated IP
+    
+    Returns:
+        A valid IP address string
+    """
+    if protocol == 'ipv4':
+        ip = gen_ipv4()
+    elif protocol == 'ipv6':
+        ip = gen_ipv6()
+    elif protocol == 'ipv46':
+        ip = gen_ipv46()
     else:
-        generator = gen_ipv46
-
-    return generator()
+        raise ValueError(f"Invalid protocol: {protocol}")
+    
+    for validator in default_validators:
+        if not validator(ip):
+            return gen_ip(protocol, default_validators)
+    
+    return ip
 
 
 gen_ip.required = ["protocol", "default_validators"]  # type: ignore[attr-defined]
