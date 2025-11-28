@@ -88,17 +88,13 @@ class Recipe(Generic[M]):
         return mapping
 
     @overload
-    def make(
-        self,
-        _quantity: None = None,
-        make_m2m: bool = False,
-        _refresh_after_create: bool = False,
-        _create_files: bool = False,
-        _using: str = "",
-        _bulk_create: bool = False,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        **attrs: Any,
-    ) -> M: ...
+    def make(self, _quantity: None=None, make_m2m: bool=False,
+        _refresh_after_create: bool=False, _create_files: bool=False, _using:
+        str='', _bulk_create: bool=False, _save_kwargs: Optional[Dict[str, Any]
+        ]=None, **attrs: Any) ->M:
+        ...
+        """TODO: Implement this function"""
+        pass
 
     @overload
     def make(
@@ -203,12 +199,10 @@ def _load_recipe_from_calling_module(recipe: str) -> Recipe[Model]:
 class RecipeForeignKey(Generic[M]):
     """A `Recipe` to use for making ManyToOne and OneToOne related objects."""
 
-    def __init__(self, recipe: Recipe[M], one_to_one: bool) -> None:
-        if isinstance(recipe, Recipe):
-            self.recipe = recipe
-            self.one_to_one = one_to_one
-        else:
-            raise TypeError("Not a recipe")
+    def __init__(self, recipe: Recipe[M], one_to_one: bool) ->None:
+        """TODO: Implement this function"""
+        self.recipe = recipe
+        self.one_to_one = one_to_one
 
 
 def foreign_key(
