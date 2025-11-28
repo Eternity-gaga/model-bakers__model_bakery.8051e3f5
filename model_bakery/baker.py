@@ -405,12 +405,8 @@ class Baker(Generic[M]):
         params.update(attrs)
         return self._make(**params)
 
-    def prepare(
-        self,
-        _save_related=False,
-        _fill_optional: Union[List[str], bool] = False,
-        **attrs: Any,
-    ) -> M:
+    def prepare(self, _save_related=False, _fill_optional: Union[List[str],
+        bool]=False, **attrs: Any) -> M:
         """Create, but do not persist, an instance of the associated model."""
         params = {
             "commit": False,
