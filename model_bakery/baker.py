@@ -385,14 +385,9 @@ class Baker(Generic[M]):
             generator = import_from_str(v)
             self.type_mapping[field_class] = generator
 
-    def make(
-        self,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        _refresh_after_create: bool = False,
-        _from_manager=None,
-        _fill_optional: Union[List[str], bool] = False,
-        **attrs: Any,
-    ):
+    def make(self, _save_kwargs: Optional[Dict[str, Any]]=None,
+        _refresh_after_create: bool=False, _from_manager=None, _fill_optional:
+        Union[List[str], bool]=False, **attrs: Any):
         """Create and persist an instance of the model associated with Baker instance."""
         params = {
             "commit": True,
