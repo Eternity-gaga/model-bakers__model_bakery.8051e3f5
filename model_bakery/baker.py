@@ -341,18 +341,11 @@ class Baker(Generic[M]):
         cls._global_seed = seed
 
     @classmethod
-    def create(
-        cls,
-        _model: Union[str, Type[NewM]],
-        make_m2m: bool = False,
-        create_files: bool = False,
-        _using: str = "",
-    ) -> "Baker[NewM]":
+    def create(cls, _model: Union[str, Type[NewM]], make_m2m: bool=False,
+        create_files: bool=False, _using: str='') ->'Baker[NewM]':
         """Create the baker class defined by the `BAKER_CUSTOM_CLASS` setting."""
         baker_class = _custom_baker_class() or cls
-        return cast(Type[Baker[NewM]], baker_class)(
-            _model, make_m2m, create_files, _using=_using
-        )
+        return baker_class(_model, make_m2m=make_m2m, create_files=create_files, _using=_using)
 
     def __init__(
         self,
