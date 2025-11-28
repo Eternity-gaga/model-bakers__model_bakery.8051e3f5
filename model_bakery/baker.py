@@ -586,7 +586,7 @@ class Baker(Generic[M]):
     def _skip_field(self, field: Field) -> bool:  # noqa: C901
         # check for fill optional argument
         if isinstance(self.fill_in_optional, bool):
-            field.fill_optional = self.fill_in_optional
+            pass
         else:
             field.fill_optional = field.name in self.fill_in_optional
 
