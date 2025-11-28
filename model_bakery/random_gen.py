@@ -69,8 +69,7 @@ def gen_from_choices(choices: List) -> Callable:
     choice_list = []
     for value, label in choices:
         if isinstance(label, (list, tuple)):
-            for val, _lbl in label:
-                choice_list.append(val)
+            pass
         else:
             choice_list.append(value)
     return gen_from_list(choice_list)
