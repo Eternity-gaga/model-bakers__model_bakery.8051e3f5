@@ -108,7 +108,13 @@ def gen_datetime() -> datetime:
 
 
 def gen_time() -> time:
-    return now().time()
+    """TODO: Implement this function"""
+    return time(
+        hour=baker_random.randint(0, 23),
+        minute=baker_random.randint(0, 59),
+        second=baker_random.randint(0, 59),
+        microsecond=baker_random.randint(0, 999999),
+    )
 
 
 def gen_string(max_length: int) -> str:
