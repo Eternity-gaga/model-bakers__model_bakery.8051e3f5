@@ -150,13 +150,15 @@ def make(
 
 
 @overload
-def prepare(
-    _model: Union[str, Type[M]],
-    _quantity: None = None,
-    _save_related: bool = False,
-    _using: str = "",
-    **attrs,
-) -> M: ...
+def prepare(_model: Union[str, Type[M]], _quantity: None=None,
+    _save_related: bool=False, _using: str='', **attrs) ->M:
+    """Create but do not persist an instance from a given model.
+
+    Baker fills the fields with random values, or you can specify which
+    fields you want to define its values by yourself.
+    """
+    baker = Baker.create(_model, _using=_using)
+    return baker.prepare(_save_related=_save_related, **attrs)
 
 
 @overload
