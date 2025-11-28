@@ -154,8 +154,12 @@ def gen_null_boolean():
     return baker_random.choice((True, False, None))
 
 
-def gen_url() -> str:
-    return f"http://www.{gen_string(30)}.com/"
+def gen_url() ->str:
+    """TODO: Implement this function"""
+    protocol = baker_random.choice(["http", "https"])
+    domain = f"{gen_string(10).lower()}.{baker_random.choice(['com', 'net', 'org', 'io'])}"
+    path = f"/{gen_string(5).lower()}" if baker_random.choice([True, False]) else ""
+    return f"{protocol}://{domain}{path}"
 
 
 def gen_email() -> str:
