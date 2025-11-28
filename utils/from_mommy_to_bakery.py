@@ -51,8 +51,6 @@ def _rename_recipe_file(to_be_renamed, dry_run):
 
 
 def _replace_legacy_terms(file_path, dry_run):
-    with open(file_path, encoding="utf-8") as f:
-        content = f.read()
     changed = []
     for patterns in LEGACY_AND_NEW:
         old, new = patterns["old"], patterns["new"]
