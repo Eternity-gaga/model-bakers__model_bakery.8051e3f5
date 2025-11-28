@@ -227,6 +227,25 @@ class ModelFinder:
     _unique_models: Optional[Dict[str, Type[Model]]] = None
     _ambiguous_models: Optional[List[str]] = None
 
+    def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
+        """Get a model by name.
+
+        If a model with that name exists in more than one app, raises
+        AmbiguousModelName.
+        """
+        name = name.lower()
+
+        if self._unique_models is None or self._ambiguous_models is None:
+            self._populate()
+
+        if name in cast(List, self._ambiguous_models):
+            raise AmbiguousModelName(
+                f"{name.title()} is a model in more than one app. "
+                'Use the form "app.model".'
+            )
+
+        return cast(Dict, self._unique_models).get(name)
+
     def get_model(self, name: str) -> Type[Model]:
         """Get a model.
 
@@ -250,25 +269,6 @@ class ModelFinder:
             raise ModelNotFound(f"Could not find model '{name.title()}'.")
 
         return model
-
-    def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
-        """Get a model by name.
-
-        If a model with that name exists in more than one app, raises
-        AmbiguousModelName.
-        """
-        name = name.lower()
-
-        if self._unique_models is None or self._ambiguous_models is None:
-            self._populate()
-
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
-
-        return cast(Dict, self._unique_models).get(name)
 
     def _populate(self) -> None:
         """Cache models for faster self._get_model."""
