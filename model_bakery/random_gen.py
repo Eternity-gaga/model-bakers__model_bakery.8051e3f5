@@ -112,7 +112,9 @@ def gen_time() -> time:
 
 
 def gen_string(max_length: int) -> str:
-    return "".join(baker_random.choice(string.ascii_letters) for _ in range(max_length))
+    """Generate a random string of letters and digits with maximum length."""
+    valid_chars = string.ascii_letters + string.digits
+    return "".join(baker_random.choice(valid_chars) for _ in range(max_length))
 
 
 def _gen_string_get_max_length(field: Field) -> Tuple[str, int]:
