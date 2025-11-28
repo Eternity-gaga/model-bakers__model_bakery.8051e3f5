@@ -117,8 +117,6 @@ def gen_string(max_length: int) -> str:
 
 def _gen_string_get_max_length(field: Field) -> Tuple[str, int]:
     max_length = getattr(field, "max_length", None)
-    if max_length is None:
-        max_length = MAX_LENGTH
     return "max_length", max_length
 
 
