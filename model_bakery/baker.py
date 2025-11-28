@@ -851,8 +851,6 @@ def _save_related_objs(model, objects, _using=None) -> None:
         fk_objects = []
         for obj in objects:
             fk_obj = getattr(obj, fk.name, None)
-            if fk_obj and not fk_obj.pk:
-                fk_objects.append(fk_obj)
 
         if fk_objects:
             _save_related_objs(fk.related_model, fk_objects)
