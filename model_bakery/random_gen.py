@@ -66,7 +66,6 @@ def gen_from_list(a_list: Union[List[str], range]) -> Callable:
 
 
 def gen_from_choices(choices: List) -> Callable:
-    choice_list = []
     for value, label in choices:
         if isinstance(label, (list, tuple)):
             for val, _lbl in label:
@@ -74,6 +73,7 @@ def gen_from_choices(choices: List) -> Callable:
         else:
             choice_list.append(value)
     return gen_from_list(choice_list)
+    choice_list = []
 
 
 def gen_integer(min_int: int = -MAX_INT, max_int: int = MAX_INT) -> int:
