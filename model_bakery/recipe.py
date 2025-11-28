@@ -166,9 +166,6 @@ class Recipe(Generic[M]):
         _using: str = "",
         **attrs: Any,
     ) -> Union[M, List[M]]:
-        defaults = {
-            "_save_related": _save_related,
-        }
         if _quantity is not None:
             defaults["_quantity"] = _quantity  # type: ignore[assignment]
 
