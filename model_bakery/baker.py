@@ -292,7 +292,21 @@ class ModelFinder:
 
 
 def is_iterator(value: Any) -> bool:
-    return isinstance(value, collections.abc.Iterator)
+    """Check if a value is an iterator.
+
+    Args:
+        value: The value to check
+
+    Returns:
+        bool: True if the value is an iterator, False otherwise
+    """
+    if value is None:
+        return False
+    return (
+        hasattr(value, '__iter__') and 
+        hasattr(value, '__next__') and 
+        callable(value.__next__)
+    )
 
 
 def _custom_baker_class() -> Optional[Type]:
