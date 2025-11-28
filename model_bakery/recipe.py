@@ -235,19 +235,24 @@ def foreign_key(
 
 
 class related(Generic[M]):  # FIXME
-    def __init__(self, *args: Union[str, Recipe[M]]) -> None:
-        self.related = []  # type: List[Recipe[M]]
-        for recipe in args:
-            if isinstance(recipe, Recipe):
+    def __init__(self, *args: Union[str, Recipe[M]]) ->None:
+        """Initialize a related field with one or more recipes.
+    
+        Args:
+            *args: Recipes or recipe names to use for the related field.
+        """
+        self.related = []
+        for arg in args:
+            if isinstance(arg, str):
+                try:
+                    # Try to load from another module
+                    recipe = baker._recipe(arg)
+                except (AttributeError, ImportError, ValueError):
+                    # Probably not in another module, so load it from calling module
+                    recipe = _load_recipe_from_calling_module(arg)
                 self.related.append(recipe)
-            elif isinstance(recipe, str):
-                recipe = _load_recipe_from_calling_module(recipe)
-                if recipe:
-                    self.related.append(recipe)
-                else:
-                    raise RecipeNotFound
             else:
-                raise TypeError("Not a recipe")
+                self.related.append(arg)
 
     def make(self) -> List[Union[M, List[M]]]:
         """Persist objects to m2m relation."""
