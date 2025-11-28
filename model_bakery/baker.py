@@ -124,7 +124,6 @@ def make(
     Baker fills the fields with random values, or you can specify which
     fields you want to define its values by yourself.
     """
-    _save_kwargs = _save_kwargs or {}
     attrs.update({"_fill_optional": _fill_optional})
     baker: Baker = Baker.create(
         _model, make_m2m=make_m2m, create_files=_create_files, _using=_using
