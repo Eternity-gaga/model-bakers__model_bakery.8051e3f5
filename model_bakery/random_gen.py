@@ -329,7 +329,8 @@ def gen_multi_line_string() -> str:
     return f"MULTILINESTRING ({_gen_line_string_without_prefix()})"
 
 
-def gen_multi_polygon() -> str:
+def gen_multi_polygon() ->str:
+    """TODO: Implement this function"""
     return f"MULTIPOLYGON ({_gen_polygon_without_prefix()})"
 
 
