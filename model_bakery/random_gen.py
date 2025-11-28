@@ -242,7 +242,15 @@ def gen_uuid() -> UUID:
 
 
 def gen_array():
-    return []
+    """Generate a random array with mixed element types."""
+    length = baker_random.randint(1, 10)
+    choices = [
+        gen_string(10),
+        gen_integer(),
+        gen_float(),
+        gen_boolean()
+    ]
+    return [baker_random.choice(choices) for _ in range(length)]
 
 
 def gen_json():
