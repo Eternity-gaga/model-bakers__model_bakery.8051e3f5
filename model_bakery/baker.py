@@ -547,17 +547,34 @@ class Baker(Generic[M]):
 
         return instance
 
-    def create_by_related_name(
-        self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
-    ) -> None:
-        rel_name = related.get_accessor_name()
-        if not rel_name or rel_name not in self.rel_fields:
+    def create_by_related_name(self, instance: Model, related: Union[
+        ManyToOneRel, OneToOneRel]) ->None:
+        """Create related objects for a model instance based on the related name."""
+        related_name = related.get_accessor_name()
+        if not related_name:
             return
 
-        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
+        if related_name in self.rel_attrs:
+            value = self.rel_attrs[related_name]
+            if callable(value):
+                value = value()
 
-        make(related.field.model, **kwargs)
+            if is_iterator(value):
+                value = list(value)
+
+            if isinstance(value, (list, tuple)):
+                related_manager = getattr(instance, related_name)
+                related_model = related.related_model
+                baker = Baker.create(related_model, _using=self._using)
+                created = [baker.make(**v) if isinstance(v, dict) else v for v in value]
+                related_manager.set(created)
+            else:
+                if isinstance(value, dict):
+                    related_model = related.related_model
+                    baker = Baker.create(related_model, _using=self._using)
+                    value = baker.make(**value)
+                setattr(instance, related_name, value)
+                instance.save()
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):
