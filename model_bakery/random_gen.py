@@ -312,9 +312,14 @@ def gen_line_string() -> str:
     return f"LINESTRING {_gen_line_string_without_prefix()}"
 
 
-def _gen_polygon_without_prefix() -> str:
-    start = gen_coords()
-    return f"(({start}, {gen_coords()}, {gen_coords()}, {start}))"
+def _gen_polygon_without_prefix() ->str:
+    """Generate a polygon string without the POLYGON prefix"""
+    # Generate 3 different coordinates to form a triangle (plus the first point again to close it)
+    coords = [gen_coords() for _ in range(3)]
+    # Add the first coordinate again to close the polygon
+    coords.append(coords[0])
+    # Format as ((coord1, coord2, coord3, coord1))
+    return f"(({', '.join(coords)}))"
 
 
 def gen_polygon() -> str:
