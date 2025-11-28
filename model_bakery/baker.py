@@ -237,14 +237,6 @@ class ModelFinder:
             object: a model class
 
         """
-        try:
-            if "." in name:
-                app_label, model_name = name.split(".")
-                model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
-        except LookupError:
-            model = None
 
         if not model:
             raise ModelNotFound(f"Could not find model '{name.title()}'.")
