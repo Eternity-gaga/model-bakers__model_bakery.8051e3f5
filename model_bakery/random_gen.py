@@ -341,17 +341,27 @@ def gen_geometry_collection() -> str:
     return f"GEOMETRYCOLLECTION ({gen_point()})"
 
 
-def gen_pg_numbers_range(number_cast: Callable[[int], Any]) -> Callable:
-    def gen_range():
+def gen_pg_numbers_range(number_cast: Callable[[int], Any]) ->Callable:
+    """Generate a callable that returns a PostgreSQL numeric range.
+    
+    Args:
+        number_cast: A callable that converts an integer to the desired numeric type.
+    
+    Returns:
+        A callable that when called returns a PostgreSQL numeric range.
+    """
+    def generate_range():
         try:
-            from psycopg.types.range import Range
+            from psycopg.types.range import NumericRange
         except ImportError:
-            from psycopg2._range import NumericRange as Range
+            from psycopg2.extras import NumericRange
 
-        base_num = gen_integer(1, 100000)
-        return Range(number_cast(-1 * base_num), number_cast(base_num))
-
-    return gen_range
+        lower = gen_integer()
+        upper = gen_integer()
+        args = sorted([lower, upper])
+        return NumericRange(number_cast(args[0]), number_cast(args[1]))
+    
+    return generate_range
 
 
 def gen_date_range():
