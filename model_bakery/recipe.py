@@ -30,17 +30,15 @@ finder = baker.ModelFinder()
 class Recipe(Generic[M]):
     _T = TypeVar("_T", bound="Recipe[M]")
 
-    def __init__(self, _model: Union[str, Type[M]], **attrs: Any) -> None:
-        self.attr_mapping = attrs
+    def __init__(self, _model: Union[str, Type[M]], **attrs: Any) ->None:
+        """TODO: Implement this function"""
         self._model = _model
-        # _iterator_backups will hold values of the form (backup_iterator, usable_iterator).
-        self._iterator_backups = {}  # type: Dict[str, Any]
+        self.attr_mapping = attrs
+        self._iterator_backups: Dict[str, Any] = {}
 
     def _mapping(  # noqa: C901
         self, _using: str, new_attrs: Dict[str, Any]
     ) -> Dict[str, Any]:
-        _save_related = new_attrs.get("_save_related", True)
-        _quantity = new_attrs.get("_quantity", 1)
         rel_fields_attrs = {k: v for k, v in new_attrs.items() if "__" in k}
         new_attrs = {k: v for k, v in new_attrs.items() if "__" not in k}
         mapping = self.attr_mapping.copy()
@@ -57,13 +55,11 @@ class Recipe(Generic[M]):
                     self._iterator_backups[k] = itertools.tee(
                         self._iterator_backups.get(k, [v])[0]
                     )
-                mapping[k] = self._iterator_backups[k][1]
             elif isinstance(v, RecipeForeignKey):
-                attrs = {}
                 # Remove any related field attrs from the recipe attrs before filtering
                 for key, _value in list(rel_fields_attrs.items()):
                     if key.startswith(f"{k}__"):
-                        attrs[key] = rel_fields_attrs.pop(key)
+                        pass
                 recipe_attrs = baker.filter_rel_attrs(k, **attrs)
                 if _save_related:
                     # Create a unique foreign key for each quantity if one_to_one required
@@ -72,10 +68,9 @@ class Recipe(Generic[M]):
                             v.recipe.make(_using=_using, **recipe_attrs)
                             for _ in range(_quantity)
                         ]
-                        mapping[k] = itertools.cycle(rel_gen)
                     # Otherwise create shared foreign key for each quantity
                     else:
-                        mapping[k] = v.recipe.make(_using=_using, **recipe_attrs)
+                        pass
                 else:
                     mapping[k] = v.recipe.prepare(_using=_using, **recipe_attrs)
             elif isinstance(v, related):
