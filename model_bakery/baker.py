@@ -657,15 +657,6 @@ class Baker(Generic[M]):
                 values = values()
 
             for value in values:
-                # Django will handle any operation to persist nested non-persisted FK because
-                # save doesn't do so and, thus, raises constraint errors. That's why save()
-                # only gets called if the object doesn't have a pk and also doesn't hold fk
-                # pointers.
-                fks = any(
-                    fk
-                    for fk in value._meta.fields
-                    if isinstance(fk, (ForeignKey, OneToOneField))
-                )
                 if not value.pk and not fks:
                     value.save()
 
