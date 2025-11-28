@@ -367,12 +367,13 @@ def gen_date_range():
 
 
 def gen_datetime_range():
+    """Generate a random datetime range."""
     try:
-        from psycopg.types.range import TimestamptzRange
+        from psycopg.types.range import TimestampRange
     except ImportError:
-        from psycopg2.extras import DateTimeTZRange as TimestamptzRange
+        from psycopg2.extras import DateTimeTZRange as TimestampRange
 
     base_datetime = gen_datetime()
-    interval = gen_interval()
+    interval = gen_interval(offset=60 * 1000)  # force at least 1 minute interval
     args = sorted([base_datetime - interval, base_datetime + interval])
-    return TimestamptzRange(*args)
+    return TimestampRange(*args)
