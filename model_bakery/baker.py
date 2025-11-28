@@ -856,9 +856,6 @@ def _save_related_objs(model, objects, _using=None) -> None:
 
         if fk_objects:
             _save_related_objs(fk.related_model, fk_objects)
-            for i, fk_obj in enumerate(fk_objects):
-                fk_obj.save(**_save_kwargs)
-                setattr(objects[i], fk.name, fk_obj)
 
 
 def bulk_create(baker: Baker[M], quantity: int, **kwargs) -> List[M]:
