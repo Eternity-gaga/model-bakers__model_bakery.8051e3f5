@@ -555,7 +555,6 @@ class Baker(Generic[M]):
             return
 
         kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
 
         make(related.field.model, **kwargs)
 
