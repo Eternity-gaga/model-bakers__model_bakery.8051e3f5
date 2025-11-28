@@ -305,7 +305,13 @@ def gen_point() -> str:
 
 
 def _gen_line_string_without_prefix() -> str:
-    return f"({gen_coords()}, {gen_coords()})"
+    """Generate LINESTRING coordinates without the prefix.
+    
+    Returns:
+        A string representing coordinates in the format '(x1 y1, x2 y2, ...)'.
+    """
+    coords = [gen_coords() for _ in range(2)]  # At least 2 points for a line
+    return f"({', '.join(coords)})"
 
 
 def gen_line_string() -> str:
