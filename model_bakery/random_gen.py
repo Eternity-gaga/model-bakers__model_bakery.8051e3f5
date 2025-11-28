@@ -84,16 +84,30 @@ def gen_float() -> float:
     return baker_random.random() * gen_integer()
 
 
-def gen_decimal(max_digits: int, decimal_places: int) -> Decimal:
-    def num_as_str(x: int) -> str:
-        return "".join([str(baker_random.randint(0, 9)) for _ in range(x)])
-
-    if decimal_places:
-        return Decimal(
-            f"{num_as_str(max_digits - decimal_places - 1)}.{num_as_str(decimal_places)}"
-        )
-
-    return Decimal(num_as_str(max_digits))
+def gen_decimal(max_digits: int, decimal_places: int) ->Decimal:
+    """Generate a random decimal number with specified max digits and decimal places."""
+    # Calculate maximum integer digits
+    int_digits = max_digits - decimal_places
+    if int_digits < 0:
+        raise ValueError("decimal_places cannot exceed max_digits")
+    
+    # Generate integer part
+    int_part = 0
+    if int_digits > 0:
+        min_int = 10 ** (int_digits - 1) if int_digits > 1 else 0
+        max_int = (10 ** int_digits) - 1
+        int_part = baker_random.randint(min_int, max_int)
+    
+    # Generate decimal part
+    decimal_part = 0
+    if decimal_places > 0:
+        min_decimal = 10 ** (decimal_places - 1) if decimal_places > 1 else 0
+        max_decimal = (10 ** decimal_places) - 1
+        decimal_part = baker_random.randint(min_decimal, max_decimal)
+    
+    # Combine parts and create Decimal
+    decimal_str = f"{int_part}.{decimal_part:0{decimal_places}d}"
+    return Decimal(decimal_str)
 
 
 gen_decimal.required = ["max_digits", "decimal_places"]  # type: ignore[attr-defined]
