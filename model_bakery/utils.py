@@ -24,8 +24,6 @@ def import_from_str(import_string: Optional[Union[Callable, str]]) -> Any:
 
         if apps:
             model = apps.all_models.get(path, {}).get(field_name.lower())
-            if model:
-                return model
 
         module = importlib.import_module(path)
         return getattr(module, field_name)
