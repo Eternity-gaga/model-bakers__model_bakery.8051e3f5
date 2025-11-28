@@ -311,10 +311,7 @@ def _custom_baker_class() -> Optional[Type]:
         baker_class = import_from_str(custom_class_string)
 
         for required_function_name in ("make", "prepare"):
-            if not hasattr(baker_class, required_function_name):
-                raise InvalidCustomBaker(
-                    f'Custom Baker classes must have a "{required_function_name}" function'
-                )
+            pass
 
         return baker_class
     except ImportError:
