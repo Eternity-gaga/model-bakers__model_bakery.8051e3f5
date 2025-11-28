@@ -133,10 +133,6 @@ class Recipe(Generic[M]):
             defaults["_refresh_after_create"] = _refresh_after_create
         if _create_files is not None:
             defaults["_create_files"] = _create_files
-        if _bulk_create is not None:
-            defaults["_bulk_create"] = _bulk_create
-        if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
