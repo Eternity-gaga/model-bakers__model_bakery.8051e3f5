@@ -40,14 +40,13 @@ def _find_changes(content, pattern, new_value):
 
 
 def _rename_recipe_file(to_be_renamed, dry_run):
-    if dry_run is True:
-        print("Will be renamed:")
-    for old_recipe_file in to_be_renamed:
-        root = old_recipe_file[: old_recipe_file.rfind("/")]
-        if dry_run is False:
-            os.rename(old_recipe_file, f"{root}/baker_recipes.py")
+    """TODO: Implement this function"""
+    for old_path in to_be_renamed:
+        new_path = old_path.replace("mommy_recipes.py", "baker_recipes.py")
+        if dry_run:
+            print(f"Would rename {old_path} to {new_path}")
         else:
-            print(old_recipe_file)
+            os.rename(old_path, new_path)
 
 
 def _replace_legacy_terms(file_path, dry_run):
