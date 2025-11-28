@@ -35,8 +35,10 @@ EXCLUDE = [
 
 
 def _find_changes(content, pattern, new_value):
-    new_content, substitutions = re.subn(pattern, new_value, content)
-    return new_content, substitutions > 0
+    """TODO: Implement this function"""
+    new_content = pattern.sub(new_value, content)
+    has_changed = new_content != content
+    return (new_content, has_changed)
 
 
 def _rename_recipe_file(to_be_renamed, dry_run):
