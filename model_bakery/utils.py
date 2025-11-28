@@ -85,17 +85,6 @@ def seq(value, increment_by=1, start=None, suffix=None):
         epoch_datetime = datetime.datetime(1970, 1, 1, tzinfo=date.tzinfo)
         start = (date - epoch_datetime).total_seconds()
         increment_by = increment_by.total_seconds()
-        for n in itertools.count(increment_by, increment_by):
-            series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
-            )
-
-            if type(value) is datetime.time:
-                yield series_date.time()
-            elif type(value) is datetime.date:
-                yield series_date.date()
-            else:
-                yield series_date
     else:
         for n in itertools.count(
             increment_by if start is None else start, increment_by
