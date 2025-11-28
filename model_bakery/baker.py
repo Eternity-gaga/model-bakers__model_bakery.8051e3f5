@@ -445,14 +445,14 @@ class Baker(Generic[M]):
 
             if isinstance(field, ManyToManyField):
                 if field.name not in self.model_attrs:
-                    self.m2m_dict[field.name] = self.m2m_value(field)
-                else:
                     if field.name in self.iterator_attrs:
                         self.model_attrs[field.name] = [
                             next(self.iterator_attrs[field.name])
                         ]
                     else:
                         self.m2m_dict[field.name] = self.model_attrs.pop(field.name)
+                else:
+                    self.m2m_dict[field.name] = self.m2m_value(field)
             # is an _id relation that has a sequence defined
             elif (
                 isinstance(field, (OneToOneField, ForeignKey))
