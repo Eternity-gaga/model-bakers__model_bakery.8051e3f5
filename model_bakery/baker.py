@@ -308,7 +308,6 @@ def _custom_baker_class() -> Optional[Type]:
         return None
 
     try:
-        baker_class = import_from_str(custom_class_string)
 
         for required_function_name in ("make", "prepare"):
             if not hasattr(baker_class, required_function_name):
