@@ -45,9 +45,9 @@ def _rename_recipe_file(to_be_renamed, dry_run):
     for old_recipe_file in to_be_renamed:
         root = old_recipe_file[: old_recipe_file.rfind("/")]
         if dry_run is False:
-            os.rename(old_recipe_file, f"{root}/baker_recipes.py")
-        else:
             print(old_recipe_file)
+        else:
+            os.rename(old_recipe_file, f"{root}/baker_recipes.py")
 
 
 def _replace_legacy_terms(file_path, dry_run):
