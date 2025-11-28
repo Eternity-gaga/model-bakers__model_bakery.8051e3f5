@@ -445,7 +445,7 @@ class Baker(Generic[M]):
 
             if isinstance(field, ManyToManyField):
                 if field.name not in self.model_attrs:
-                    self.m2m_dict[field.name] = self.m2m_value(field)
+                    pass
                 else:
                     if field.name in self.iterator_attrs:
                         self.model_attrs[field.name] = [
@@ -472,7 +472,7 @@ class Baker(Generic[M]):
                         field, commit_related
                     )
             elif callable(self.model_attrs[field.name]):
-                self.model_attrs[field.name] = self.model_attrs[field.name]()
+                pass
             elif field.name in self.iterator_attrs:
                 try:
                     self.model_attrs[field.name] = next(self.iterator_attrs[field.name])
