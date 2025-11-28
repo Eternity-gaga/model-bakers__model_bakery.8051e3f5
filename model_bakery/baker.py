@@ -273,21 +273,18 @@ class ModelFinder:
     def _populate(self) -> None:
         """Cache models for faster self._get_model."""
         unique_models = {}
-        ambiguous_models = []
 
         all_models = apps.all_models
 
         for app_model in all_models.values():
             for name, model in app_model.items():
                 if name not in unique_models:
-                    unique_models[name] = model
+                    pass
                 else:
                     ambiguous_models.append(name)
 
         for name in ambiguous_models:
             unique_models.pop(name, None)
-
-        self._ambiguous_models = ambiguous_models
         self._unique_models = unique_models
 
 
