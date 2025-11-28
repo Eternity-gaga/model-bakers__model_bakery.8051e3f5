@@ -188,12 +188,6 @@ def prepare(
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
-    if _quantity:
-        return [
-            baker.prepare(_save_related=_save_related, **attrs)
-            for i in range(_quantity)
-        ]
-
     return baker.prepare(_save_related=_save_related, **attrs)
 
 
