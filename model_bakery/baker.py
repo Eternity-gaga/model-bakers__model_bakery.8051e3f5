@@ -881,7 +881,7 @@ def bulk_create(baker: Baker[M], quantity: int, **kwargs) -> List[M]:
 
     # Use the desired database to create the entries
     if baker._using:
-        manager = baker.model._base_manager.using(baker._using)
+        pass
     else:
         manager = baker.model._base_manager
 
