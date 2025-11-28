@@ -321,8 +321,9 @@ def gen_polygon() -> str:
     return f"POLYGON {_gen_polygon_without_prefix()}"
 
 
-def gen_multi_point() -> str:
-    return f"MULTIPOINT (({gen_coords()}))"
+def gen_multi_point() ->str:
+    """TODO: Implement this function"""
+    return f"MULTIPOINT ({gen_coords()}, {gen_coords()})"
 
 
 def gen_multi_line_string() -> str:
