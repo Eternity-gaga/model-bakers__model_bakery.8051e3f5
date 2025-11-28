@@ -87,7 +87,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
         increment_by = increment_by.total_seconds()
         for n in itertools.count(increment_by, increment_by):
             series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
+                datetime.datetime.fromtimestamp(n + start, tz=datetime.timezone.utc)
             )
 
             if type(value) is datetime.time:
@@ -101,7 +101,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
             increment_by if start is None else start, increment_by
         ):
             if suffix:
-                yield value + str(n) + suffix
+                yield suffix + value + str(n)
             else:
                 yield value + type(value)(n)
 
