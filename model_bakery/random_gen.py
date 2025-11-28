@@ -65,15 +65,15 @@ def gen_from_list(a_list: Union[List[str], range]) -> Callable:
 # -- DEFAULT GENERATORS --
 
 
-def gen_from_choices(choices: List) -> Callable:
-    choice_list = []
-    for value, label in choices:
-        if isinstance(label, (list, tuple)):
-            for val, _lbl in label:
-                choice_list.append(val)
-        else:
-            choice_list.append(value)
-    return gen_from_list(choice_list)
+def gen_from_choices(choices: List) ->Callable:
+    """Return a generator that selects a random value from Django-style choices.
+    
+    For choices in the format [(value1, label1), (value2, label2), ...],
+    returns one of the values. For simple choices [value1, value2, ...],
+    returns one of the values directly.
+    """
+    processed_choices = [choice[0] if isinstance(choice, (tuple, list)) else choice for choice in choices]
+    return lambda: baker_random.choice(processed_choices)
 
 
 def gen_integer(min_int: int = -MAX_INT, max_int: int = MAX_INT) -> int:
