@@ -207,9 +207,10 @@ def gen_ip(protocol: str, default_validators: List[Callable]) -> str:
 gen_ip.required = ["protocol", "default_validators"]  # type: ignore[attr-defined]
 
 
-def gen_byte_string(max_length: int = 16) -> bytes:
-    generator = (baker_random.randint(0, 255) for x in range(max_length))
-    return bytes(generator)
+def gen_byte_string(max_length: int=16) ->bytes:
+    """Generate a random byte string of up to max_length bytes"""
+    length = baker_random.randint(1, max_length)
+    return bytes(baker_random.getrandbits(8) for _ in range(length))
 
 
 def gen_interval(interval_key: str = "milliseconds", offset: int = 0) -> timedelta:
