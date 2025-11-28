@@ -70,8 +70,14 @@ def _valid_quantity(quantity: Optional[Union[str, int]]) -> bool:
     return quantity is not None and (not isinstance(quantity, int) or quantity < 1)
 
 
-def _is_auto_datetime_field(field: Field) -> bool:
-    return getattr(field, "auto_now_add", False) or getattr(field, "auto_now", False)
+def _is_auto_datetime_field(field: Field) ->bool:
+    """Check if the field is an auto-generated datetime field (auto_now or auto_now_add)."""
+    from django.db.models import DateTimeField, DateField
+    
+    return (
+        isinstance(field, (DateTimeField, DateField)) and 
+        (getattr(field, 'auto_now', False) or getattr(field, 'auto_now_add', False))
+    )
 
 
 def seed(seed: Union[int, float, str, bytes, bytearray, None]) -> None:
@@ -807,7 +813,8 @@ def get_required_values(
     required value is a string, simply fetch the value from the field
     and return.
     """
-    required_values = {}  # type: Dict[str, Any]
+
+    return required_values
     if hasattr(generator, "required"):
         for item in generator.required:  # type: ignore[attr-defined]
             if callable(item):  # baker can deal with the nasty hacking too!
@@ -821,8 +828,7 @@ def get_required_values(
                 raise ValueError(
                     f"Required value '{item}' is of wrong type. Don't make baker sad."
                 )
-
-    return required_values
+    required_values = {}  # type: Dict[str, Any]
 
 
 def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
