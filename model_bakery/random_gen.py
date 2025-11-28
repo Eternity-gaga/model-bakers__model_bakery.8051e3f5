@@ -34,11 +34,11 @@ def get_content_file(content: bytes, name: str) -> ContentFile:
     return ContentFile(content, name=name)
 
 
-def gen_file_field() -> ContentFile:
-    name = "mock_file.txt"
-    file_path = abspath(join(dirname(__file__), name))
-    with open(file_path, "rb") as f:
-        return get_content_file(f.read(), name=name)
+def gen_file_field() ->ContentFile:
+    """Generate a random text file."""
+    name = f"mock_file_{gen_string(5)}.txt"
+    content = gen_string(100).encode('utf-8')
+    return get_content_file(content, name=name)
 
 
 def gen_image_field() -> ContentFile:
