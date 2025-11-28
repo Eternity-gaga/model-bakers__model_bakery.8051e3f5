@@ -144,11 +144,21 @@ class Recipe(Generic[M]):
     @overload
     def prepare(
         self,
-        _quantity: None = None,
+        _quantity: Optional[int] = None,
         _save_related: bool = False,
         _using: str = "",
         **attrs: Any,
-    ) -> M: ...
+    ) -> Union[M, List[M]]:
+        defaults = {
+            "_save_related": _save_related,
+        }
+        if _quantity is not None:
+            defaults["_quantity"] = _quantity  # type: ignore[assignment]
+
+        defaults.update(attrs)
+        return baker.prepare(
+            self._model, _using=_using, **self._mapping(_using, defaults)
+        )
 
     @overload
     def prepare(
