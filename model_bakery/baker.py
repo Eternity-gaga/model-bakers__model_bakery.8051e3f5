@@ -239,10 +239,10 @@ class ModelFinder:
         """
         try:
             if "." in name:
+                model = self.get_model_by_name(name)
+            else:
                 app_label, model_name = name.split(".")
                 model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
         except LookupError:
             model = None
 
