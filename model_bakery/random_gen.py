@@ -80,8 +80,9 @@ def gen_integer(min_int: int = -MAX_INT, max_int: int = MAX_INT) -> int:
     return baker_random.randint(min_int, max_int)
 
 
-def gen_float() -> float:
-    return baker_random.random() * gen_integer()
+def gen_float() ->float:
+    """TODO: Implement this function"""
+    return baker_random.uniform(-MAX_INT * 1.0, MAX_INT * 1.0)
 
 
 def gen_decimal(max_digits: int, decimal_places: int) -> Decimal:
