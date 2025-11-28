@@ -699,32 +699,20 @@ class Baker(Generic[M]):
 
     def _handle_generic_foreign_keys(self, instance: Model, attrs: Dict[str, Any]):
         """Set content type and object id for GenericForeignKey fields."""
-        for field_name, data in attrs.items():
-            ct_field_name = data["content_type_field"]
-            oid_field_name = data["object_id_field"]
-            value = data["value"]
-            if callable(value):
-                value = value()
-            if is_iterator(value):
-                value = next(value)
+        if not BAKER_CONTENTTYPES:
+            return
+
+        for field_name, field_data in attrs.items():
+            value = field_data["value"]
             if value is None:
-                # when GFK is None, we should try to set the content type and object id to None
-                content_type_field = instance._meta.get_field(ct_field_name)
-                object_id_field = instance._meta.get_field(oid_field_name)
-                if content_type_field.null:
-                    setattr(instance, ct_field_name, None)
-                if object_id_field.null:
-                    setattr(instance, oid_field_name, None)
-            else:
-                setattr(instance, field_name, value)
-                setattr(
-                    instance,
-                    ct_field_name,
-                    contenttypes_models.ContentType.objects.get_for_model(
-                        value, for_concrete_model=False
-                    ),
-                )
-                setattr(instance, oid_field_name, value.pk)
+                continue
+
+            # Get the ContentType for the model of the referenced instance
+            content_type = contenttypes_models.ContentType.objects.get_for_model(value)
+            setattr(instance, field_data["content_type_field"], content_type)
+        
+            # Set the object ID to the primary key of the referenced instance
+            setattr(instance, field_data["object_id_field"], value.pk)
 
     def _remote_field(
         self, field: Union[ForeignKey, OneToOneField]
