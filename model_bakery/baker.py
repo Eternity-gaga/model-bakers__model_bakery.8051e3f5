@@ -93,18 +93,38 @@ def make(
 
 
 @overload
-def make(
-    _model: Union[str, Type[M]],
-    _quantity: int,
-    make_m2m: bool = False,
-    _save_kwargs: Optional[Dict] = None,
-    _refresh_after_create: bool = False,
-    _create_files: bool = False,
-    _using: str = "",
-    _bulk_create: bool = False,
-    _fill_optional: Union[List[str], bool] = False,
-    **attrs: Any,
-) -> List[M]: ...
+def make(_model: Union[str, Type[M]], _quantity: int, make_m2m: bool=False,
+    _save_kwargs: Optional[Dict]=None, _refresh_after_create: bool=False,
+    _create_files: bool=False, _using: str='', _bulk_create: bool=False,
+    _fill_optional: Union[List[str], bool]=False, **attrs: Any) ->List[M]:
+    """Create a persisted instance from a given model its associated models.
+
+    Baker fills the fields with random values, or you can specify which
+    fields you want to define its values by yourself.
+    """
+    _save_kwargs = _save_kwargs or {}
+    attrs.update({"_fill_optional": _fill_optional})
+    baker: Baker = Baker.create(
+        _model, make_m2m=make_m2m, create_files=_create_files, _using=_using
+    )
+    if _valid_quantity(_quantity):
+        raise InvalidQuantityException
+
+    if _quantity and _bulk_create:
+        return bulk_create(baker, _quantity, _save_kwargs=_save_kwargs, **attrs)
+    elif _quantity:
+        return [
+            baker.make(
+                _save_kwargs=_save_kwargs,
+                _refresh_after_create=_refresh_after_create,
+                **attrs,
+            )
+            for _ in range(_quantity)
+        ]
+
+    return baker.make(
+        _save_kwargs=_save_kwargs, _refresh_after_create=_refresh_after_create, **attrs
+    )
 
 
 def make(
