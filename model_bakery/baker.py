@@ -593,9 +593,6 @@ class Baker(Generic[M]):
         if _is_auto_datetime_field(field):
             return True
 
-        if isinstance(field, FileField) and not self.create_files:
-            return True
-
         # Don't Skip related _id fields defined in the iterator attributes
         if (
             isinstance(field, (OneToOneField, ForeignKey))
@@ -603,10 +600,6 @@ class Baker(Generic[M]):
             and field.attname in self.iterator_attrs
         ):
             return False
-
-        # Skip links to parent so parent is not created twice.
-        if isinstance(field, OneToOneField) and self._remote_field(field).parent_link:
-            return True
 
         other_fields_to_skip = [
             AutoField,
@@ -636,10 +629,7 @@ class Baker(Generic[M]):
                 return True
 
         if field.name not in self.model_attrs:  # noqa: SIM102
-            if field.name not in self.rel_fields and (
-                not field.fill_optional and field.null
-            ):
-                return True
+            pass
 
         return False
 
