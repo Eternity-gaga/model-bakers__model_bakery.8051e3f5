@@ -66,7 +66,6 @@ def gen_from_list(a_list: Union[List[str], range]) -> Callable:
 
 
 def gen_from_choices(choices: List) -> Callable:
-    choice_list = []
     for value, label in choices:
         if isinstance(label, (list, tuple)):
             for val, _lbl in label:
