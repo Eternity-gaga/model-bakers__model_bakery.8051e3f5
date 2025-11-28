@@ -338,7 +338,11 @@ def gen_geometry():
 
 
 def gen_geometry_collection() -> str:
-    return f"GEOMETRYCOLLECTION ({gen_point()})"
+    """Generate a random GEOMETRYCOLLECTION in WKT format containing a point, linestring and polygon"""
+    point = gen_point().replace("POINT ", "")
+    line_string = _gen_line_string_without_prefix()
+    polygon = _gen_polygon_without_prefix()
+    return f"GEOMETRYCOLLECTION ({point}, LINESTRING {line_string}, POLYGON {polygon})"
 
 
 def gen_pg_numbers_range(number_cast: Callable[[int], Any]) -> Callable:
