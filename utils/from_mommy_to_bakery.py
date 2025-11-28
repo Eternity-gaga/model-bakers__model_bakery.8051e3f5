@@ -76,10 +76,6 @@ def _sanitize_folder_or_file(folder_or_file):
 
 
 def check_files(dry_run):
-    with open(".gitignore") as f:
-        excluded_by_gitignore = [
-            _sanitize_folder_or_file(folder_or_file) for folder_or_file in f.readlines()
-        ]
 
     exclude = EXCLUDE[:]
     exclude.extend(excluded_by_gitignore)
