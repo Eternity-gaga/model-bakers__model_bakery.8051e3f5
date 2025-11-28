@@ -124,11 +124,10 @@ class Recipe(Generic[M]):
         _save_kwargs: Optional[Dict[str, Any]] = None,
         **attrs: Any,
     ) -> Union[M, List[M]]:
-        defaults = {}
         if _quantity is not None:
             defaults["_quantity"] = _quantity
         if make_m2m is not None:
-            defaults["make_m2m"] = make_m2m
+            pass
         if _refresh_after_create is not None:
             defaults["_refresh_after_create"] = _refresh_after_create
         if _create_files is not None:
@@ -136,7 +135,7 @@ class Recipe(Generic[M]):
         if _bulk_create is not None:
             defaults["_bulk_create"] = _bulk_create
         if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
+            pass
 
         defaults.update(attrs)
         return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
