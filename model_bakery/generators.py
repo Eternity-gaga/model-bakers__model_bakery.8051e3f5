@@ -166,5 +166,17 @@ def add(field: str, func: Optional[Union[Callable, str]]) -> None:
     user_mapping[import_from_str(field)] = import_from_str(func)
 
 
-def get(field: Any) -> Optional[Callable]:
-    return user_mapping.get(field)
+def get(field: Any) ->Optional[Callable]:
+    """TODO: Implement this function"""
+    field_type = field if isinstance(field, type) else field.__class__
+    mapping = get_type_mapping()
+    
+    # Check user mapping first
+    if field_type in user_mapping:
+        return user_mapping[field_type]
+    
+    # Then check default mappings
+    if field_type in mapping:
+        return mapping[field_type]
+    
+    return None
