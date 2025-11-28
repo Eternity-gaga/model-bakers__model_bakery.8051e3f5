@@ -39,8 +39,6 @@ class Recipe(Generic[M]):
     def _mapping(  # noqa: C901
         self, _using: str, new_attrs: Dict[str, Any]
     ) -> Dict[str, Any]:
-        _save_related = new_attrs.get("_save_related", True)
-        _quantity = new_attrs.get("_quantity", 1)
         rel_fields_attrs = {k: v for k, v in new_attrs.items() if "__" in k}
         new_attrs = {k: v for k, v in new_attrs.items() if "__" not in k}
         mapping = self.attr_mapping.copy()
@@ -57,13 +55,11 @@ class Recipe(Generic[M]):
                     self._iterator_backups[k] = itertools.tee(
                         self._iterator_backups.get(k, [v])[0]
                     )
-                mapping[k] = self._iterator_backups[k][1]
             elif isinstance(v, RecipeForeignKey):
-                attrs = {}
                 # Remove any related field attrs from the recipe attrs before filtering
                 for key, _value in list(rel_fields_attrs.items()):
                     if key.startswith(f"{k}__"):
-                        attrs[key] = rel_fields_attrs.pop(key)
+                        pass
                 recipe_attrs = baker.filter_rel_attrs(k, **attrs)
                 if _save_related:
                     # Create a unique foreign key for each quantity if one_to_one required
@@ -72,10 +68,9 @@ class Recipe(Generic[M]):
                             v.recipe.make(_using=_using, **recipe_attrs)
                             for _ in range(_quantity)
                         ]
-                        mapping[k] = itertools.cycle(rel_gen)
                     # Otherwise create shared foreign key for each quantity
                     else:
-                        mapping[k] = v.recipe.make(_using=_using, **recipe_attrs)
+                        pass
                 else:
                     mapping[k] = v.recipe.prepare(_using=_using, **recipe_attrs)
             elif isinstance(v, related):
@@ -113,33 +108,26 @@ class Recipe(Generic[M]):
         **attrs: Any,
     ) -> List[M]: ...
 
-    def make(
-        self,
-        _quantity: Optional[int] = None,
-        make_m2m: Optional[bool] = None,
-        _refresh_after_create: Optional[bool] = None,
-        _create_files: Optional[bool] = None,
-        _using: str = "",
-        _bulk_create: Optional[bool] = None,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        **attrs: Any,
-    ) -> Union[M, List[M]]:
-        defaults = {}
+    def make(self, _quantity: Optional[int]=None, make_m2m: Optional[bool]=None,
+        _refresh_after_create: Optional[bool]=None, _create_files: Optional[
+        bool]=None, _using: str='', _bulk_create: Optional[bool]=None,
+        _save_kwargs: Optional[Dict[str, Any]]=None, **attrs: Any) ->Union[M,
+        List[M]]:
+        """Create and persist objects from the recipe."""
+        defaults = {
+            "make_m2m": make_m2m or False,
+            "_refresh_after_create": _refresh_after_create or False,
+            "_create_files": _create_files or False,
+            "_bulk_create": _bulk_create or False,
+            "_save_kwargs": _save_kwargs or {},
+        }
         if _quantity is not None:
             defaults["_quantity"] = _quantity
-        if make_m2m is not None:
-            defaults["make_m2m"] = make_m2m
-        if _refresh_after_create is not None:
-            defaults["_refresh_after_create"] = _refresh_after_create
-        if _create_files is not None:
-            defaults["_create_files"] = _create_files
-        if _bulk_create is not None:
-            defaults["_bulk_create"] = _bulk_create
-        if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
 
         defaults.update(attrs)
-        return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
+        return baker.make(
+            self._model, _using=_using, **self._mapping(_using, defaults)
+        )
 
     @overload
     def prepare(
