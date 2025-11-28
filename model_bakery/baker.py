@@ -295,7 +295,7 @@ def is_iterator(value: Any) -> bool:
     return isinstance(value, collections.abc.Iterator)
 
 
-def _custom_baker_class() -> Optional[Type]:
+def _custom_baker_class() ->Optional[Type]:
     """Return the specified custom baker class.
 
     Returns:
@@ -303,24 +303,15 @@ def _custom_baker_class() -> Optional[Type]:
         settings, or None if no custom class is defined.
 
     """
-    custom_class_string = getattr(settings, "BAKER_CUSTOM_CLASS", None)
-    if custom_class_string is None:
-        return None
-
-    try:
-        baker_class = import_from_str(custom_class_string)
-
-        for required_function_name in ("make", "prepare"):
-            if not hasattr(baker_class, required_function_name):
-                raise InvalidCustomBaker(
-                    f'Custom Baker classes must have a "{required_function_name}" function'
-                )
-
-        return baker_class
-    except ImportError:
-        raise CustomBakerNotFound(
-            f"Could not find custom baker class '{custom_class_string}'"
-        )
+    custom_class_path = getattr(settings, 'BAKER_CUSTOM_CLASS', None)
+    if custom_class_path:
+        try:
+            return import_from_str(custom_class_path)
+        except ImportError:
+            raise InvalidCustomBaker(
+                f"Could not import baker class '{custom_class_path}'"
+            )
+    return None
 
 
 class Baker(Generic[M]):
