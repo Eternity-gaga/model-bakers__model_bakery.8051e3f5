@@ -19,18 +19,15 @@ def import_from_str(import_string: Optional[Union[Callable, str]]) -> Any:
     If `import_string` follows the format `path.to.module.object_name`,
     this method imports it; else it just return the object.
     """
-    if isinstance(import_string, str):
-        path, field_name = import_string.rsplit(".", 1)
+    if import_string is None or not isinstance(import_string, str):
+        return import_string
 
-        if apps:
-            model = apps.all_models.get(path, {}).get(field_name.lower())
-            if model:
-                return model
-
-        module = importlib.import_module(path)
-        return getattr(module, field_name)
-
-    return import_string
+    try:
+        module_path, object_name = import_string.rsplit(".", 1)
+        module = importlib.import_module(module_path)
+        return getattr(module, object_name)
+    except (ValueError, ImportError, AttributeError) as e:
+        raise ImportError(f"Could not import '{import_string}': {e}")
 
 
 def get_calling_module(levels_back: int) -> Optional[ModuleType]:
