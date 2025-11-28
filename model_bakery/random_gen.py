@@ -334,7 +334,17 @@ def gen_multi_polygon() -> str:
 
 
 def gen_geometry():
-    return gen_point()
+    """Generate a random geometry in WKT format."""
+    geometry_generators = [
+        gen_point,
+        gen_line_string,
+        gen_polygon,
+        gen_multi_point,
+        gen_multi_line_string,
+        gen_multi_polygon,
+        gen_geometry_collection,
+    ]
+    return baker_random.choice(geometry_generators)()
 
 
 def gen_geometry_collection() -> str:
