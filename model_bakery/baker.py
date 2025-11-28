@@ -698,7 +698,6 @@ class Baker(Generic[M]):
                     make(through_model, _using=self._using, **base_kwargs)
 
     def _handle_generic_foreign_keys(self, instance: Model, attrs: Dict[str, Any]):
-        """Set content type and object id for GenericForeignKey fields."""
         for field_name, data in attrs.items():
             ct_field_name = data["content_type_field"]
             oid_field_name = data["object_id_field"]
@@ -725,6 +724,7 @@ class Baker(Generic[M]):
                     ),
                 )
                 setattr(instance, oid_field_name, value.pk)
+        """Set content type and object id for GenericForeignKey fields."""
 
     def _remote_field(
         self, field: Union[ForeignKey, OneToOneField]
