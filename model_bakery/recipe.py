@@ -133,10 +133,6 @@ class Recipe(Generic[M]):
             defaults["_refresh_after_create"] = _refresh_after_create
         if _create_files is not None:
             defaults["_create_files"] = _create_files
-        if _bulk_create is not None:
-            defaults["_bulk_create"] = _bulk_create
-        if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
@@ -211,9 +207,8 @@ class RecipeForeignKey(Generic[M]):
             raise TypeError("Not a recipe")
 
 
-def foreign_key(
-    recipe: Union[Recipe[M], str], one_to_one: bool = False
-) -> RecipeForeignKey[M]:
+def foreign_key(recipe: Union[Recipe[M], str], one_to_one: bool=False
+    ) ->RecipeForeignKey[M]:
     """Return a `RecipeForeignKey`.
 
     Return the callable, so that the associated `_model` will not be created
@@ -223,15 +218,8 @@ def foreign_key(
     the calling code's module.
     """
     if isinstance(recipe, str):
-        # Load `Recipe` from string before handing off to `RecipeForeignKey`
-        try:
-            # Try to load from another module
-            recipe = baker._recipe(recipe)
-        except (AttributeError, ImportError, ValueError):
-            # Probably not in another module, so load it from calling module
-            recipe = _load_recipe_from_calling_module(cast(str, recipe))
-
-    return RecipeForeignKey(cast(Recipe[M], recipe), one_to_one)
+        recipe = _load_recipe_from_calling_module(recipe)
+    return RecipeForeignKey(recipe, one_to_one)
 
 
 class related(Generic[M]):  # FIXME
