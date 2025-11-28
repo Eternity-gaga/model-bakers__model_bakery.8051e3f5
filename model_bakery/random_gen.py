@@ -126,8 +126,24 @@ gen_string.required = [_gen_string_get_max_length]  # type: ignore[attr-defined]
 
 
 def gen_slug(max_length: int) -> str:
-    valid_chars = string.ascii_letters + string.digits + "_-"
-    return "".join(baker_random.choice(valid_chars) for _ in range(max_length))
+    """Generate a random URL-friendly slug of the specified maximum length."""
+    if max_length < 1:
+        return ""
+    
+    # Allowed characters in a slug (lowercase letters, digits, and hyphen)
+    allowed_chars = string.ascii_lowercase + string.digits + '-'
+    
+    # Generate the slug
+    slug = []
+    for i in range(max_length):
+        # First and last characters shouldn't be hyphens
+        if i == 0 or i == max_length - 1:
+            char = baker_random.choice(string.ascii_lowercase + string.digits)
+        else:
+            char = baker_random.choice(allowed_chars)
+        slug.append(char)
+    
+    return ''.join(slug)
 
 
 gen_slug.required = ["max_length"]  # type: ignore[attr-defined]
