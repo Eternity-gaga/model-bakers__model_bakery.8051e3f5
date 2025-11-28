@@ -75,6 +75,11 @@ def _is_auto_datetime_field(field: Field) -> bool:
 
 
 def seed(seed: Union[int, float, str, bytes, bytearray, None]) -> None:
+    """Set the random seed for baker's random number generator.
+    
+    Args:
+        seed: The seed value to use for random number generation. Can be any hashable type.
+    """
     Baker.seed(seed)
 
 
