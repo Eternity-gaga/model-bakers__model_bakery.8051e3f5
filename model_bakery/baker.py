@@ -70,8 +70,14 @@ def _valid_quantity(quantity: Optional[Union[str, int]]) -> bool:
     return quantity is not None and (not isinstance(quantity, int) or quantity < 1)
 
 
-def _is_auto_datetime_field(field: Field) -> bool:
-    return getattr(field, "auto_now_add", False) or getattr(field, "auto_now", False)
+def _is_auto_datetime_field(field: Field) ->bool:
+    """Check if the field is an auto-generated datetime field (auto_now or auto_now_add)."""
+    from django.db.models import DateTimeField, DateField
+    
+    return (
+        isinstance(field, (DateTimeField, DateField)) and 
+        (getattr(field, 'auto_now', False) or getattr(field, 'auto_now_add', False))
+    )
 
 
 def seed(seed: Union[int, float, str, bytes, bytearray, None]) -> None:
