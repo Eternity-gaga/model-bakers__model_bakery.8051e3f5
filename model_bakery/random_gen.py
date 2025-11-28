@@ -170,9 +170,9 @@ def gen_ipv4() -> str:
     return ".".join(str(baker_random.randint(1, 255)) for _ in range(4))
 
 
-def gen_ipv46() -> str:
-    ip_gen = baker_random.choice([gen_ipv4, gen_ipv6])
-    return ip_gen()
+def gen_ipv46() ->str:
+    """TODO: Implement this function"""
+    return baker_random.choice([gen_ipv4, gen_ipv6])()
 
 
 def gen_ip(protocol: str, default_validators: List[Callable]) -> str:
