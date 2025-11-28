@@ -158,8 +158,11 @@ def gen_url() -> str:
     return f"http://www.{gen_string(30)}.com/"
 
 
-def gen_email() -> str:
-    return f"{gen_string(10)}@example.com"
+def gen_email() ->str:
+    """TODO: Implement this function"""
+    local_part = gen_string(10)
+    domain = gen_string(10)
+    return f"{local_part}@{domain}.com"
 
 
 def gen_ipv6() -> str:
