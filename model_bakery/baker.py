@@ -501,49 +501,37 @@ class Baker(Generic[M]):
             return []
         return self.generate_value(field)
 
-    def instance(
-        self, attrs: Dict[str, Any], _commit, _save_kwargs, _from_manager
-    ) -> M:
-        one_to_many_keys = {}
-        auto_now_keys = {}
-        generic_foreign_keys = {}
+    def instance(self, attrs: Dict[str, Any], _commit, _save_kwargs, _from_manager
+        ) -> M:
+        """Create and optionally save a model instance with the given attributes."""
+        auto_now_fields = {}
+        generic_fk_fields = {}
+        model_attrs = {}
 
-        for k in tuple(attrs.keys()):
-            field = getattr(self.model, k, None)
+        for key, value in attrs.items():
+            field = self.model._meta.get_field(key)
+            if _is_auto_datetime_field(field):
+                auto_now_fields[key] = value
+            elif BAKER_CONTENTTYPES and isinstance(field, GenericForeignKey):
+                generic_fk_fields[key] = value
+            else:
+                model_attrs[key] = value
 
-            if not field:
-                continue
+        if _from_manager:
+            instance = _from_manager.create(**model_attrs)
+        else:
+            instance = self.model(**model_attrs)
+            if _commit:
+                instance.save(**_save_kwargs)
 
-            if isinstance(field, ForeignRelatedObjectsDescriptor):
-                one_to_many_keys[k] = attrs.pop(k)
+        if _commit and auto_now_fields:
+            self._handle_auto_now(instance, auto_now_fields)
 
-            if hasattr(field, "field") and _is_auto_datetime_field(field.field):
-                auto_now_keys[k] = attrs[k]
+        if generic_fk_fields:
+            self._handle_generic_foreign_keys(instance, generic_fk_fields)
 
-            if BAKER_CONTENTTYPES and isinstance(field, GenericForeignKey):
-                generic_foreign_keys[k] = {
-                    "value": attrs.pop(k),
-                    "content_type_field": field.ct_field,
-                    "object_id_field": field.fk_field,
-                }
-
-        instance = self.model(**attrs)
-
-        self._handle_generic_foreign_keys(instance, generic_foreign_keys)
-
-        if _commit:
-            instance.save(**_save_kwargs)
-            self._handle_one_to_many(instance, one_to_many_keys)
+        if _commit and self.m2m_dict:
             self._handle_m2m(instance)
-            self._handle_auto_now(instance, auto_now_keys)
-
-            if _from_manager:
-                # Fetch the instance using the given Manager, e.g.
-                # 'objects'. This will ensure any additional code
-                # within its get_queryset() method (e.g. annotations)
-                # is run.
-                manager = getattr(self.model, _from_manager)
-                instance = cast(M, manager.get(pk=instance.pk))
 
         return instance
 
