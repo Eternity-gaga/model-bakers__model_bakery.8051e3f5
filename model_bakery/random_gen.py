@@ -166,8 +166,9 @@ def gen_ipv6() -> str:
     return ":".join(format(baker_random.randint(1, 65535), "x") for _ in range(8))
 
 
-def gen_ipv4() -> str:
-    return ".".join(str(baker_random.randint(1, 255)) for _ in range(4))
+def gen_ipv4() ->str:
+    """Generate a random IPv4 address string"""
+    return ".".join(str(baker_random.randint(0, 255)) for _ in range(4))
 
 
 def gen_ipv46() -> str:
