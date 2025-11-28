@@ -841,24 +841,16 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
 
 def _save_related_objs(model, objects, _using=None) -> None:
     """Recursively save all related foreign keys for each entry."""
-    _save_kwargs = {"using": _using} if _using else {}
-
-    fk_fields = [
-        f for f in model._meta.fields if isinstance(f, (OneToOneField, ForeignKey))
-    ]
-
-    for fk in fk_fields:
-        fk_objects = []
-        for obj in objects:
-            fk_obj = getattr(obj, fk.name, None)
-            if fk_obj and not fk_obj.pk:
-                fk_objects.append(fk_obj)
-
-        if fk_objects:
-            _save_related_objs(fk.related_model, fk_objects)
-            for i, fk_obj in enumerate(fk_objects):
-                fk_obj.save(**_save_kwargs)
-                setattr(objects[i], fk.name, fk_obj)
+    for obj in objects:
+        for field in obj._meta.get_fields():
+            if isinstance(field, (ForeignKey, OneToOneField)) and not field.auto_created:
+                related_obj = getattr(obj, field.name)
+                if related_obj is not None and not related_obj.pk:
+                    if _using:
+                        related_obj.save(using=_using)
+                    else:
+                        related_obj.save()
+                    setattr(obj, field.attname, related_obj.pk)
 
 
 def bulk_create(baker: Baker[M], quantity: int, **kwargs) -> List[M]:
