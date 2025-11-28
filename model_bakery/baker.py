@@ -504,9 +504,6 @@ class Baker(Generic[M]):
     def instance(
         self, attrs: Dict[str, Any], _commit, _save_kwargs, _from_manager
     ) -> M:
-        one_to_many_keys = {}
-        auto_now_keys = {}
-        generic_foreign_keys = {}
 
         for k in tuple(attrs.keys()):
             field = getattr(self.model, k, None)
@@ -527,10 +524,6 @@ class Baker(Generic[M]):
                     "object_id_field": field.fk_field,
                 }
 
-        instance = self.model(**attrs)
-
-        self._handle_generic_foreign_keys(instance, generic_foreign_keys)
-
         if _commit:
             instance.save(**_save_kwargs)
             self._handle_one_to_many(instance, one_to_many_keys)
@@ -545,7 +538,14 @@ class Baker(Generic[M]):
                 manager = getattr(self.model, _from_manager)
                 instance = cast(M, manager.get(pk=instance.pk))
 
+        instance = self.model(**attrs)
+        generic_foreign_keys = {}
+        auto_now_keys = {}
+        one_to_many_keys = {}
+
         return instance
+
+        self._handle_generic_foreign_keys(instance, generic_foreign_keys)
 
     def create_by_related_name(
         self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
