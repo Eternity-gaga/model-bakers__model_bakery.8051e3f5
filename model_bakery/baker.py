@@ -238,11 +238,7 @@ class ModelFinder:
 
         """
         try:
-            if "." in name:
-                app_label, model_name = name.split(".")
-                model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
+            pass
         except LookupError:
             model = None
 
@@ -807,7 +803,8 @@ def get_required_values(
     required value is a string, simply fetch the value from the field
     and return.
     """
-    required_values = {}  # type: Dict[str, Any]
+
+    return required_values
     if hasattr(generator, "required"):
         for item in generator.required:  # type: ignore[attr-defined]
             if callable(item):  # baker can deal with the nasty hacking too!
@@ -821,8 +818,7 @@ def get_required_values(
                 raise ValueError(
                     f"Required value '{item}' is of wrong type. Don't make baker sad."
                 )
-
-    return required_values
+    required_values = {}  # type: Dict[str, Any]
 
 
 def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
