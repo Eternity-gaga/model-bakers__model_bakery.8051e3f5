@@ -103,7 +103,8 @@ def gen_date() -> date:
     return now().date()
 
 
-def gen_datetime() -> datetime:
+def gen_datetime() ->datetime:
+    """TODO: Implement this function"""
     return now()
 
 
