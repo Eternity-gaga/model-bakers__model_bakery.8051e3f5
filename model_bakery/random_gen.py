@@ -308,7 +308,8 @@ def _gen_line_string_without_prefix() -> str:
     return f"({gen_coords()}, {gen_coords()})"
 
 
-def gen_line_string() -> str:
+def gen_line_string() ->str:
+    """TODO: Implement this function"""
     return f"LINESTRING {_gen_line_string_without_prefix()}"
 
 
