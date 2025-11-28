@@ -24,8 +24,6 @@ def import_from_str(import_string: Optional[Union[Callable, str]]) -> Any:
 
         if apps:
             model = apps.all_models.get(path, {}).get(field_name.lower())
-            if model:
-                return model
 
         module = importlib.import_module(path)
         return getattr(module, field_name)
@@ -87,7 +85,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
         increment_by = increment_by.total_seconds()
         for n in itertools.count(increment_by, increment_by):
             series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
+                datetime.datetime.fromtimestamp(n + start, tz=datetime.timezone.utc)
             )
 
             if type(value) is datetime.time:
@@ -101,28 +99,46 @@ def seq(value, increment_by=1, start=None, suffix=None):
             increment_by if start is None else start, increment_by
         ):
             if suffix:
-                yield value + str(n) + suffix
+                yield suffix + value + str(n)
             else:
                 yield value + type(value)(n)
 
 
-def _validate_sequence_parameters(value, increment_by, start, suffix) -> None:
-    if suffix:
-        if not isinstance(suffix, str):
-            raise TypeError("Sequences suffix can only be a string")
+def _validate_sequence_parameters(value, increment_by, start, suffix) ->None:
+    """Validate parameters for sequence generation.
 
-        if not isinstance(value, str):
-            raise TypeError("Sequences with suffix can only be used with text values")
-
+    Raises:
+        ValueError: If parameters are incompatible with sequence generation.
+    """
     if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
         if not isinstance(increment_by, datetime.timedelta):
-            raise TypeError(
-                "Sequences with values datetime.datetime, datetime.date and datetime.time, "
-                "incremente_by must be a datetime.timedelta."
+            raise ValueError(
+                "`increment_by` must be a `datetime.timedelta` for datetime/date/time sequences"
             )
-
-        if start:
-            warnings.warn(
-                "start parameter is ignored when using seq with date, time or datetime objects",
-                stacklevel=1,
+        if start is not None or suffix is not None:
+            raise ValueError(
+                "`start` and `suffix` parameters are not supported for datetime/date/time sequences"
             )
+    elif isinstance(value, (int, float)):
+        if not isinstance(increment_by, type(value)):
+            raise ValueError(
+                f"`increment_by` must be of type {type(value)} for numeric sequences"
+            )
+        if start is not None and not isinstance(start, type(value)):
+            raise ValueError(
+                f"`start` must be of type {type(value)} for numeric sequences"
+            )
+        if suffix is not None:
+            raise ValueError("`suffix` is not supported for numeric sequences")
+    elif isinstance(value, str):
+        if not isinstance(increment_by, int):
+            raise ValueError("`increment_by` must be an integer for string sequences")
+        if start is not None and not isinstance(start, int):
+            raise ValueError("`start` must be an integer for string sequences")
+        if suffix is not None and not isinstance(suffix, str):
+            raise ValueError("`suffix` must be a string for string sequences")
+    else:
+        raise ValueError(
+            f"Unsupported sequence type: {type(value)}. "
+            "Supported types are: datetime/date/time, int, float, str"
+        )

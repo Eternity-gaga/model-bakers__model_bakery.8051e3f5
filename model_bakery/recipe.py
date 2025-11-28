@@ -39,8 +39,6 @@ class Recipe(Generic[M]):
     def _mapping(  # noqa: C901
         self, _using: str, new_attrs: Dict[str, Any]
     ) -> Dict[str, Any]:
-        _save_related = new_attrs.get("_save_related", True)
-        _quantity = new_attrs.get("_quantity", 1)
         rel_fields_attrs = {k: v for k, v in new_attrs.items() if "__" in k}
         new_attrs = {k: v for k, v in new_attrs.items() if "__" not in k}
         mapping = self.attr_mapping.copy()
@@ -50,20 +48,18 @@ class Recipe(Generic[M]):
                 continue
             elif isinstance(v, collections.abc.Iterator):
                 if isinstance(self._model, str):
-                    m = finder.get_model(self._model)
-                else:
                     m = self._model
+                else:
+                    m = finder.get_model(self._model)
                 if k not in self._iterator_backups or not m.objects.exists():
                     self._iterator_backups[k] = itertools.tee(
                         self._iterator_backups.get(k, [v])[0]
                     )
-                mapping[k] = self._iterator_backups[k][1]
             elif isinstance(v, RecipeForeignKey):
-                attrs = {}
                 # Remove any related field attrs from the recipe attrs before filtering
                 for key, _value in list(rel_fields_attrs.items()):
                     if key.startswith(f"{k}__"):
-                        attrs[key] = rel_fields_attrs.pop(key)
+                        pass
                 recipe_attrs = baker.filter_rel_attrs(k, **attrs)
                 if _save_related:
                     # Create a unique foreign key for each quantity if one_to_one required
@@ -72,10 +68,9 @@ class Recipe(Generic[M]):
                             v.recipe.make(_using=_using, **recipe_attrs)
                             for _ in range(_quantity)
                         ]
-                        mapping[k] = itertools.cycle(rel_gen)
                     # Otherwise create shared foreign key for each quantity
                     else:
-                        mapping[k] = v.recipe.make(_using=_using, **recipe_attrs)
+                        pass
                 else:
                     mapping[k] = v.recipe.prepare(_using=_using, **recipe_attrs)
             elif isinstance(v, related):
@@ -88,17 +83,13 @@ class Recipe(Generic[M]):
         return mapping
 
     @overload
-    def make(
-        self,
-        _quantity: None = None,
-        make_m2m: bool = False,
-        _refresh_after_create: bool = False,
-        _create_files: bool = False,
-        _using: str = "",
-        _bulk_create: bool = False,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        **attrs: Any,
-    ) -> M: ...
+    def make(self, _quantity: None=None, make_m2m: bool=False,
+        _refresh_after_create: bool=False, _create_files: bool=False, _using:
+        str='', _bulk_create: bool=False, _save_kwargs: Optional[Dict[str, Any]
+        ]=None, **attrs: Any) ->M:
+        ...
+        """TODO: Implement this function"""
+        pass
 
     @overload
     def make(
@@ -133,10 +124,6 @@ class Recipe(Generic[M]):
             defaults["_refresh_after_create"] = _refresh_after_create
         if _create_files is not None:
             defaults["_create_files"] = _create_files
-        if _bulk_create is not None:
-            defaults["_bulk_create"] = _bulk_create
-        if _save_kwargs is not None:
-            defaults["_save_kwargs"] = _save_kwargs  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.make(self._model, _using=_using, **self._mapping(_using, defaults))
@@ -211,9 +198,8 @@ class RecipeForeignKey(Generic[M]):
             raise TypeError("Not a recipe")
 
 
-def foreign_key(
-    recipe: Union[Recipe[M], str], one_to_one: bool = False
-) -> RecipeForeignKey[M]:
+def foreign_key(recipe: Union[Recipe[M], str], one_to_one: bool=False
+    ) ->RecipeForeignKey[M]:
     """Return a `RecipeForeignKey`.
 
     Return the callable, so that the associated `_model` will not be created
@@ -223,31 +209,29 @@ def foreign_key(
     the calling code's module.
     """
     if isinstance(recipe, str):
-        # Load `Recipe` from string before handing off to `RecipeForeignKey`
-        try:
-            # Try to load from another module
-            recipe = baker._recipe(recipe)
-        except (AttributeError, ImportError, ValueError):
-            # Probably not in another module, so load it from calling module
-            recipe = _load_recipe_from_calling_module(cast(str, recipe))
-
-    return RecipeForeignKey(cast(Recipe[M], recipe), one_to_one)
+        recipe = _load_recipe_from_calling_module(recipe)
+    return RecipeForeignKey(recipe, one_to_one)
 
 
 class related(Generic[M]):  # FIXME
-    def __init__(self, *args: Union[str, Recipe[M]]) -> None:
-        self.related = []  # type: List[Recipe[M]]
-        for recipe in args:
-            if isinstance(recipe, Recipe):
+    def __init__(self, *args: Union[str, Recipe[M]]) ->None:
+        """Initialize a related field with one or more recipes.
+    
+        Args:
+            *args: Recipes or recipe names to use for the related field.
+        """
+        self.related = []
+        for arg in args:
+            if isinstance(arg, str):
+                try:
+                    # Try to load from another module
+                    recipe = baker._recipe(arg)
+                except (AttributeError, ImportError, ValueError):
+                    # Probably not in another module, so load it from calling module
+                    recipe = _load_recipe_from_calling_module(arg)
                 self.related.append(recipe)
-            elif isinstance(recipe, str):
-                recipe = _load_recipe_from_calling_module(recipe)
-                if recipe:
-                    self.related.append(recipe)
-                else:
-                    raise RecipeNotFound
             else:
-                raise TypeError("Not a recipe")
+                self.related.append(arg)
 
     def make(self) -> List[Union[M, List[M]]]:
         """Persist objects to m2m relation."""

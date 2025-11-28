@@ -188,12 +188,6 @@ def prepare(
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
-    if _quantity:
-        return [
-            baker.prepare(_save_related=_save_related, **attrs)
-            for i in range(_quantity)
-        ]
-
     return baker.prepare(_save_related=_save_related, **attrs)
 
 
@@ -213,9 +207,14 @@ def make_recipe(baker_recipe_name, _quantity=None, _using="", **new_attrs):
     )
 
 
-def prepare_recipe(
-    baker_recipe_name, _quantity=None, _save_related=False, _using="", **new_attrs
-):
+def prepare_recipe(baker_recipe_name, _quantity=None, _save_related=False,
+    _using='', **new_attrs):
+    """Prepare but do not persist an instance from a given recipe.
+
+    Baker fills the fields with values from the recipe, or you can specify which
+    fields you want to override. If _quantity is specified, returns a list of
+    prepared instances. If _save_related is True, related objects will be saved.
+    """
     return _recipe(baker_recipe_name).prepare(
         _quantity=_quantity, _save_related=_save_related, _using=_using, **new_attrs
     )
@@ -261,12 +260,6 @@ class ModelFinder:
 
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
-
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
 
         return cast(Dict, self._unique_models).get(name)
 
