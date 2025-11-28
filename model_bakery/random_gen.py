@@ -318,6 +318,7 @@ def _gen_polygon_without_prefix() -> str:
 
 
 def gen_polygon() -> str:
+    """Generate a string representation of a polygon in GIS format."""
     return f"POLYGON {_gen_polygon_without_prefix()}"
 
 
