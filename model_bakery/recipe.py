@@ -30,11 +30,11 @@ finder = baker.ModelFinder()
 class Recipe(Generic[M]):
     _T = TypeVar("_T", bound="Recipe[M]")
 
-    def __init__(self, _model: Union[str, Type[M]], **attrs: Any) -> None:
-        self.attr_mapping = attrs
+    def __init__(self, _model: Union[str, Type[M]], **attrs: Any) ->None:
+        """TODO: Implement this function"""
         self._model = _model
-        # _iterator_backups will hold values of the form (backup_iterator, usable_iterator).
-        self._iterator_backups = {}  # type: Dict[str, Any]
+        self.attr_mapping = attrs
+        self._iterator_backups: Dict[str, Any] = {}
 
     def _mapping(  # noqa: C901
         self, _using: str, new_attrs: Dict[str, Any]
