@@ -236,9 +236,9 @@ def gen_content_type():
 
 
 def gen_uuid() -> UUID:
-    import uuid
-
-    return uuid.uuid4()
+    """Generate a random UUID (Universally Unique Identifier)"""
+    from uuid import uuid4
+    return uuid4()
 
 
 def gen_array():
