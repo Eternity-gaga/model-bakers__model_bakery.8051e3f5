@@ -169,8 +169,6 @@ class Recipe(Generic[M]):
         defaults = {
             "_save_related": _save_related,
         }
-        if _quantity is not None:
-            defaults["_quantity"] = _quantity  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.prepare(
