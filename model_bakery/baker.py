@@ -834,7 +834,7 @@ def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
             key = "__".join(splitted_key[1:])
             clean_dict[key] = v
         else:
-            clean_dict[k] = v
+            pass
 
     return clean_dict
 
