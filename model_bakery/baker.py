@@ -354,27 +354,26 @@ class Baker(Generic[M]):
             _model, make_m2m, create_files, _using=_using
         )
 
-    def __init__(
-        self,
-        _model: Union[str, Type[M]],
-        make_m2m: bool = False,
-        create_files: bool = False,
-        _using: str = "",
-    ) -> None:
+    def __init__(self, _model: Union[str, Type[M]], make_m2m: bool=False,
+        create_files: bool=False, _using: str='') ->None:
+        """Initialize a Baker instance with the given model and configuration.
+
+        Args:
+            _model: The model to bake, either as a string (app.model) or model class
+            make_m2m: Whether to create many-to-many related objects
+            create_files: Whether to create files for FileField fields
+            _using: Database alias to use for creation
+        """
+        self.model = self.finder.get_model(_model) if isinstance(_model, str) else _model
         self.make_m2m = make_m2m
         self.create_files = create_files
-        self.m2m_dict: Dict[str, List] = {}
-        self.iterator_attrs: Dict[str, Iterator] = {}
+        self._using = _using
         self.model_attrs: Dict[str, Any] = {}
         self.rel_attrs: Dict[str, Any] = {}
         self.rel_fields: List[str] = []
-        self._using = _using
-
-        if isinstance(_model, str):
-            self.model = cast(Type[M], self.finder.get_model(_model))
-        else:
-            self.model = cast(Type[M], _model)
-
+        self.iterator_attrs: Dict[str, Iterator[Any]] = {}
+        self.m2m_dict: Dict[str, Any] = {}
+        self.fill_in_optional: Union[List[str], bool] = False
         self.init_type_mapping()
 
     def init_type_mapping(self) -> None:
