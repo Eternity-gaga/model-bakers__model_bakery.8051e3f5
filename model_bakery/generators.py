@@ -82,12 +82,33 @@ except ImportError:
 
 
 def _make_integer_gen_by_range(field_type: Any) -> Callable:
-    min_int, max_int = BaseDatabaseOperations.integer_field_ranges[field_type.__name__]
+    """Return a function that generates random integers within the valid range for the field type."""
+    if field_type in (AutoField, IntegerField):
+        min_value = -2147483648
+        max_value = 2147483647
+    elif field_type in (SmallAutoField, SmallIntegerField):
+        min_value = -32768
+        max_value = 32767
+    elif field_type == BigIntegerField:
+        min_value = -9223372036854775808
+        max_value = 9223372036854775807
+    elif field_type == PositiveIntegerField:
+        min_value = 0
+        max_value = 2147483647
+    elif field_type == PositiveSmallIntegerField:
+        min_value = 0
+        max_value = 32767
+    elif field_type == PositiveBigIntegerField:
+        min_value = 0
+        max_value = 9223372036854775807
+    else:
+        min_value = 0
+        max_value = 2147483647  # default to IntegerField range
 
-    def gen_integer():
-        return random_gen.gen_integer(min_int=min_int, max_int=max_int)
+    def generator():
+        return random_gen.gen_integer(min_value, max_value)
 
-    return gen_integer
+    return generator
 
 
 default_mapping = {
