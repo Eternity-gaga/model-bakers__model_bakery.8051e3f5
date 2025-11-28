@@ -335,47 +335,175 @@ class Baker(Generic[M]):
     # rebuilding the model cache for every make_* or prepare_* call.
     finder = ModelFinder()
 
-    @classmethod
-    def seed(cls, seed: Union[int, float, str, bytes, bytearray, None]) -> None:
-        random_gen.baker_random.seed(seed)
-        cls._global_seed = seed
-
-    @classmethod
-    def create(
-        cls,
-        _model: Union[str, Type[NewM]],
-        make_m2m: bool = False,
-        create_files: bool = False,
-        _using: str = "",
-    ) -> "Baker[NewM]":
-        """Create the baker class defined by the `BAKER_CUSTOM_CLASS` setting."""
-        baker_class = _custom_baker_class() or cls
-        return cast(Type[Baker[NewM]], baker_class)(
-            _model, make_m2m, create_files, _using=_using
-        )
-
-    def __init__(
-        self,
-        _model: Union[str, Type[M]],
-        make_m2m: bool = False,
-        create_files: bool = False,
-        _using: str = "",
-    ) -> None:
-        self.make_m2m = make_m2m
-        self.create_files = create_files
-        self.m2m_dict: Dict[str, List] = {}
-        self.iterator_attrs: Dict[str, Iterator] = {}
-        self.model_attrs: Dict[str, Any] = {}
-        self.rel_attrs: Dict[str, Any] = {}
-        self.rel_fields: List[str] = []
-        self._using = _using
-
-        if isinstance(_model, str):
-            self.model = cast(Type[M], self.finder.get_model(_model))
+    def _skip_field(self, field: Field) -> bool:  # noqa: C901
+        # check for fill optional argument
+        if isinstance(self.fill_in_optional, bool):
+            field.fill_optional = self.fill_in_optional
         else:
-            self.model = cast(Type[M], _model)
+            field.fill_optional = field.name in self.fill_in_optional
 
-        self.init_type_mapping()
+        if _is_auto_datetime_field(field):
+            return True
+
+        if isinstance(field, FileField) and not self.create_files:
+            return True
+
+        # Don't Skip related _id fields defined in the iterator attributes
+        if (
+            isinstance(field, (OneToOneField, ForeignKey))
+            and hasattr(field, "attname")
+            and field.attname in self.iterator_attrs
+        ):
+            return False
+
+        # Skip links to parent so parent is not created twice.
+        if isinstance(field, OneToOneField) and self._remote_field(field).parent_link:
+            return True
+
+        other_fields_to_skip = [
+            AutoField,
+            OrderWrt,
+        ]
+
+        if BAKER_CONTENTTYPES:
+            other_fields_to_skip.extend([GenericRelation, GenericForeignKey])
+
+        if isinstance(field, tuple(other_fields_to_skip)):
+            return True
+
+        if all(  # noqa: SIM102
+            [
+                field.name not in self.model_attrs,
+                field.name not in self.rel_fields,
+                field.name not in self.attr_mapping,
+            ]
+        ):
+            # Django is quirky in that BooleanFields are always "blank",
+            # but have no default.
+            if not field.fill_optional and (
+                not issubclass(field.__class__, Field)
+                or field.has_default()
+                or (field.blank and not isinstance(field, BooleanField))
+            ):
+                return True
+
+        if field.name not in self.model_attrs:  # noqa: SIM102
+            if field.name not in self.rel_fields and (
+                not field.fill_optional and field.null
+            ):
+                return True
+
+        return False
+
+    def _handle_generic_foreign_keys(self, instance: Model, attrs: Dict[str, Any]):
+        """Set content type and object id for GenericForeignKey fields."""
+        for field_name, data in attrs.items():
+            ct_field_name = data["content_type_field"]
+            oid_field_name = data["object_id_field"]
+            value = data["value"]
+            if callable(value):
+                value = value()
+            if is_iterator(value):
+                value = next(value)
+            if value is None:
+                # when GFK is None, we should try to set the content type and object id to None
+                content_type_field = instance._meta.get_field(ct_field_name)
+                object_id_field = instance._meta.get_field(oid_field_name)
+                if content_type_field.null:
+                    setattr(instance, ct_field_name, None)
+                if object_id_field.null:
+                    setattr(instance, oid_field_name, None)
+            else:
+                setattr(instance, field_name, value)
+                setattr(
+                    instance,
+                    ct_field_name,
+                    contenttypes_models.ContentType.objects.get_for_model(
+                        value, for_concrete_model=False
+                    ),
+                )
+                setattr(instance, oid_field_name, value.pk)
+
+    def _handle_auto_now(self, instance: Model, attrs: Dict[str, Any]):
+        if not attrs:
+            return
+
+        instance.__class__.objects.filter(pk=instance.pk).update(**attrs)
+
+    def instance(
+        self, attrs: Dict[str, Any], _commit, _save_kwargs, _from_manager
+    ) -> M:
+        one_to_many_keys = {}
+        auto_now_keys = {}
+        generic_foreign_keys = {}
+
+        for k in tuple(attrs.keys()):
+            field = getattr(self.model, k, None)
+
+            if not field:
+                continue
+
+            if isinstance(field, ForeignRelatedObjectsDescriptor):
+                one_to_many_keys[k] = attrs.pop(k)
+
+            if hasattr(field, "field") and _is_auto_datetime_field(field.field):
+                auto_now_keys[k] = attrs[k]
+
+            if BAKER_CONTENTTYPES and isinstance(field, GenericForeignKey):
+                generic_foreign_keys[k] = {
+                    "value": attrs.pop(k),
+                    "content_type_field": field.ct_field,
+                    "object_id_field": field.fk_field,
+                }
+
+        instance = self.model(**attrs)
+
+        self._handle_generic_foreign_keys(instance, generic_foreign_keys)
+
+        if _commit:
+            instance.save(**_save_kwargs)
+            self._handle_one_to_many(instance, one_to_many_keys)
+            self._handle_m2m(instance)
+            self._handle_auto_now(instance, auto_now_keys)
+
+            if _from_manager:
+                # Fetch the instance using the given Manager, e.g.
+                # 'objects'. This will ensure any additional code
+                # within its get_queryset() method (e.g. annotations)
+                # is run.
+                manager = getattr(self.model, _from_manager)
+                instance = cast(M, manager.get(pk=instance.pk))
+
+        return instance
+
+    def m2m_value(self, field: ManyToManyField) -> List[Any]:
+        if field.name in self.rel_fields:
+            return self.generate_value(field)
+        if not self.make_m2m or field.null and not field.fill_optional:
+            return []
+        return self.generate_value(field)
+
+    def _handle_m2m(self, instance: Model):
+        for key, values in self.m2m_dict.items():
+            if callable(values):
+                values = values()
+
+            for value in values:
+                if not value.pk:
+                    value.save()
+            m2m_relation = getattr(instance, key)
+            through_model = m2m_relation.through
+
+            # using related manager to fire m2m_changed signal
+            if through_model._meta.auto_created:
+                m2m_relation.add(*values)
+            else:
+                for value in values:
+                    base_kwargs = {
+                        m2m_relation.source_field_name: instance,
+                        m2m_relation.target_field_name: value,
+                    }
+                    make(through_model, _using=self._using, **base_kwargs)
 
     def init_type_mapping(self) -> None:
         self.type_mapping = generators.get_type_mapping()
@@ -384,46 +512,6 @@ class Baker(Generic[M]):
             field_class = import_from_str(k)
             generator = import_from_str(v)
             self.type_mapping[field_class] = generator
-
-    def make(
-        self,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        _refresh_after_create: bool = False,
-        _from_manager=None,
-        _fill_optional: Union[List[str], bool] = False,
-        **attrs: Any,
-    ):
-        """Create and persist an instance of the model associated with Baker instance."""
-        params = {
-            "commit": True,
-            "commit_related": True,
-            "_save_kwargs": _save_kwargs,
-            "_refresh_after_create": _refresh_after_create,
-            "_from_manager": _from_manager,
-            "_fill_optional": _fill_optional,
-        }
-        params.update(attrs)
-        return self._make(**params)
-
-    def prepare(
-        self,
-        _save_related=False,
-        _fill_optional: Union[List[str], bool] = False,
-        **attrs: Any,
-    ) -> M:
-        """Create, but do not persist, an instance of the associated model."""
-        params = {
-            "commit": False,
-            "commit_related": _save_related,
-            "_fill_optional": _fill_optional,
-        }
-        params.update(attrs)
-        return self._make(**params)
-
-    def get_fields(self) -> Set[Any]:
-        return set(self.model._meta.get_fields()) - set(
-            self.model._meta.related_objects
-        )
 
     def _make(  # noqa: C901
         self,
@@ -494,70 +582,53 @@ class Baker(Generic[M]):
 
         return instance
 
-    def m2m_value(self, field: ManyToManyField) -> List[Any]:
-        if field.name in self.rel_fields:
-            return self.generate_value(field)
-        if not self.make_m2m or field.null and not field.fill_optional:
-            return []
-        return self.generate_value(field)
+    @classmethod
+    def seed(cls, seed: Union[int, float, str, bytes, bytearray, None]) -> None:
+        random_gen.baker_random.seed(seed)
+        cls._global_seed = seed
 
-    def instance(
-        self, attrs: Dict[str, Any], _commit, _save_kwargs, _from_manager
-    ) -> M:
-        one_to_many_keys = {}
-        auto_now_keys = {}
-        generic_foreign_keys = {}
+    def make(
+        self,
+        _save_kwargs: Optional[Dict[str, Any]] = None,
+        _refresh_after_create: bool = False,
+        _from_manager=None,
+        _fill_optional: Union[List[str], bool] = False,
+        **attrs: Any,
+    ):
+        """Create and persist an instance of the model associated with Baker instance."""
+        params = {
+            "commit": True,
+            "commit_related": True,
+            "_save_kwargs": _save_kwargs,
+            "_refresh_after_create": _refresh_after_create,
+            "_from_manager": _from_manager,
+            "_fill_optional": _fill_optional,
+        }
+        params.update(attrs)
+        return self._make(**params)
 
-        for k in tuple(attrs.keys()):
-            field = getattr(self.model, k, None)
-
-            if not field:
-                continue
-
-            if isinstance(field, ForeignRelatedObjectsDescriptor):
-                one_to_many_keys[k] = attrs.pop(k)
-
-            if hasattr(field, "field") and _is_auto_datetime_field(field.field):
-                auto_now_keys[k] = attrs[k]
-
-            if BAKER_CONTENTTYPES and isinstance(field, GenericForeignKey):
-                generic_foreign_keys[k] = {
-                    "value": attrs.pop(k),
-                    "content_type_field": field.ct_field,
-                    "object_id_field": field.fk_field,
-                }
-
-        instance = self.model(**attrs)
-
-        self._handle_generic_foreign_keys(instance, generic_foreign_keys)
-
-        if _commit:
-            instance.save(**_save_kwargs)
-            self._handle_one_to_many(instance, one_to_many_keys)
-            self._handle_m2m(instance)
-            self._handle_auto_now(instance, auto_now_keys)
-
-            if _from_manager:
-                # Fetch the instance using the given Manager, e.g.
-                # 'objects'. This will ensure any additional code
-                # within its get_queryset() method (e.g. annotations)
-                # is run.
-                manager = getattr(self.model, _from_manager)
-                instance = cast(M, manager.get(pk=instance.pk))
-
-        return instance
-
-    def create_by_related_name(
-        self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
+    def __init__(
+        self,
+        _model: Union[str, Type[M]],
+        make_m2m: bool = False,
+        create_files: bool = False,
+        _using: str = "",
     ) -> None:
-        rel_name = related.get_accessor_name()
-        if not rel_name or rel_name not in self.rel_fields:
-            return
+        self.make_m2m = make_m2m
+        self.create_files = create_files
+        self.m2m_dict: Dict[str, List] = {}
+        self.iterator_attrs: Dict[str, Iterator] = {}
+        self.model_attrs: Dict[str, Any] = {}
+        self.rel_attrs: Dict[str, Any] = {}
+        self.rel_fields: List[str] = []
+        self._using = _using
 
-        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
+        if isinstance(_model, str):
+            self.model = cast(Type[M], self.finder.get_model(_model))
+        else:
+            self.model = cast(Type[M], _model)
 
-        make(related.field.model, **kwargs)
+        self.init_type_mapping()
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):
@@ -583,71 +654,19 @@ class Baker(Generic[M]):
         self.rel_attrs = {k: v for k, v in attrs.items() if is_rel_field(k)}
         self.rel_fields = [x.split("__")[0] for x in self.rel_attrs if is_rel_field(x)]
 
-    def _skip_field(self, field: Field) -> bool:  # noqa: C901
-        # check for fill optional argument
-        if isinstance(self.fill_in_optional, bool):
-            field.fill_optional = self.fill_in_optional
-        else:
-            field.fill_optional = field.name in self.fill_in_optional
-
-        if _is_auto_datetime_field(field):
-            return True
-
-        if isinstance(field, FileField) and not self.create_files:
-            return True
-
-        # Don't Skip related _id fields defined in the iterator attributes
-        if (
-            isinstance(field, (OneToOneField, ForeignKey))
-            and hasattr(field, "attname")
-            and field.attname in self.iterator_attrs
-        ):
-            return False
-
-        # Skip links to parent so parent is not created twice.
-        if isinstance(field, OneToOneField) and self._remote_field(field).parent_link:
-            return True
-
-        other_fields_to_skip = [
-            AutoField,
-            OrderWrt,
-        ]
-
-        if BAKER_CONTENTTYPES:
-            other_fields_to_skip.extend([GenericRelation, GenericForeignKey])
-
-        if isinstance(field, tuple(other_fields_to_skip)):
-            return True
-
-        if all(  # noqa: SIM102
-            [
-                field.name not in self.model_attrs,
-                field.name not in self.rel_fields,
-                field.name not in self.attr_mapping,
-            ]
-        ):
-            # Django is quirky in that BooleanFields are always "blank",
-            # but have no default.
-            if not field.fill_optional and (
-                not issubclass(field.__class__, Field)
-                or field.has_default()
-                or (field.blank and not isinstance(field, BooleanField))
-            ):
-                return True
-
-        if field.name not in self.model_attrs:  # noqa: SIM102
-            if field.name not in self.rel_fields and (
-                not field.fill_optional and field.null
-            ):
-                return True
-
-        return False
-
-    def _handle_auto_now(self, instance: Model, attrs: Dict[str, Any]):
-        if not attrs:
-            return
-
-        instance.__class__.objects.filter(pk=instance.pk).update(**attrs)
+    @classmethod
+    def create(
+        cls,
+        _model: Union[str, Type[NewM]],
+        make_m2m: bool = False,
+        create_files: bool = False,
+        _using: str = "",
+    ) -> "Baker[NewM]":
+        """Create the baker class defined by the `BAKER_CUSTOM_CLASS` setting."""
+        baker_class = _custom_baker_class() or cls
+        return cast(Type[Baker[NewM]], baker_class)(
+            _model, make_m2m, create_files, _using=_using
+        )
 
     def _handle_one_to_many(self, instance: Model, attrs: Dict[str, Any]):
         for key, values in attrs.items():
@@ -675,56 +694,17 @@ class Baker(Generic[M]):
                 # for many-to-many relationships the bulk keyword argument doesn't exist
                 manager.set(values, clear=True)
 
-    def _handle_m2m(self, instance: Model):
-        for key, values in self.m2m_dict.items():
-            if callable(values):
-                values = values()
+    def create_by_related_name(
+        self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
+    ) -> None:
+        rel_name = related.get_accessor_name()
+        if not rel_name or rel_name not in self.rel_fields:
+            return
 
-            for value in values:
-                if not value.pk:
-                    value.save()
-            m2m_relation = getattr(instance, key)
-            through_model = m2m_relation.through
+        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
+        kwargs[related.field.name] = instance
 
-            # using related manager to fire m2m_changed signal
-            if through_model._meta.auto_created:
-                m2m_relation.add(*values)
-            else:
-                for value in values:
-                    base_kwargs = {
-                        m2m_relation.source_field_name: instance,
-                        m2m_relation.target_field_name: value,
-                    }
-                    make(through_model, _using=self._using, **base_kwargs)
-
-    def _handle_generic_foreign_keys(self, instance: Model, attrs: Dict[str, Any]):
-        """Set content type and object id for GenericForeignKey fields."""
-        for field_name, data in attrs.items():
-            ct_field_name = data["content_type_field"]
-            oid_field_name = data["object_id_field"]
-            value = data["value"]
-            if callable(value):
-                value = value()
-            if is_iterator(value):
-                value = next(value)
-            if value is None:
-                # when GFK is None, we should try to set the content type and object id to None
-                content_type_field = instance._meta.get_field(ct_field_name)
-                object_id_field = instance._meta.get_field(oid_field_name)
-                if content_type_field.null:
-                    setattr(instance, ct_field_name, None)
-                if object_id_field.null:
-                    setattr(instance, oid_field_name, None)
-            else:
-                setattr(instance, field_name, value)
-                setattr(
-                    instance,
-                    ct_field_name,
-                    contenttypes_models.ContentType.objects.get_for_model(
-                        value, for_concrete_model=False
-                    ),
-                )
-                setattr(instance, oid_field_name, value.pk)
+        make(related.field.model, **kwargs)
 
     def _remote_field(
         self, field: Union[ForeignKey, OneToOneField]
@@ -796,6 +776,26 @@ class Baker(Generic[M]):
             generator = getattr(generator, "prepare", generator)
 
         return generator(**generator_attrs)
+
+    def prepare(
+        self,
+        _save_related=False,
+        _fill_optional: Union[List[str], bool] = False,
+        **attrs: Any,
+    ) -> M:
+        """Create, but do not persist, an instance of the associated model."""
+        params = {
+            "commit": False,
+            "commit_related": _save_related,
+            "_fill_optional": _fill_optional,
+        }
+        params.update(attrs)
+        return self._make(**params)
+
+    def get_fields(self) -> Set[Any]:
+        return set(self.model._meta.get_fields()) - set(
+            self.model._meta.related_objects
+        )
 
 
 def get_required_values(
