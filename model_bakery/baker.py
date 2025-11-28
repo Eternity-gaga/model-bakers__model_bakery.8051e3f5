@@ -223,7 +223,6 @@ def prepare_recipe(
 
 class ModelFinder:
     """Encapsulates all the logic for finding a model to Baker."""
-
     _unique_models: Optional[Dict[str, Type[Model]]] = None
     _ambiguous_models: Optional[List[str]] = None
 
@@ -236,59 +235,59 @@ class ModelFinder:
         Returns:
             object: a model class
 
+        Raises:
+            ModelNotFound: If no model is found with the given name
+            AmbiguousModelName: If multiple models match the given name
         """
-        try:
-            if "." in name:
-                app_label, model_name = name.split(".")
-                model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
-        except LookupError:
-            model = None
+        if "." in name:
+            app_label, model_name = name.split(".")
+            model = apps.get_model(app_label, model_name)
+            if not model:
+                raise ModelNotFound(f"Model '{name}' not found.")
+            return model
+        return self.get_model_by_name(name)
 
-        if not model:
-            raise ModelNotFound(f"Could not find model '{name.title()}'.")
-
-        return model
-
-    def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
+    def get_model_by_name(self, name: str) -> Type[Model]:
         """Get a model by name.
 
         If a model with that name exists in more than one app, raises
         AmbiguousModelName.
+
+        Args:
+            name (str): The model name to find
+
+        Returns:
+            Type[Model]: The model class
+
+        Raises:
+            ModelNotFound: If no model is found with the given name
+            AmbiguousModelName: If multiple models match the given name
         """
-        name = name.lower()
-
-        if self._unique_models is None or self._ambiguous_models is None:
-            self._populate()
-
-        if name in cast(List, self._ambiguous_models):
+        self._populate()
+        if name in self._ambiguous_models:
             raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
+                f"Ambiguous model name: '{name}'. Use 'app.model' instead."
             )
-
-        return cast(Dict, self._unique_models).get(name)
+        try:
+            return self._unique_models[name]
+        except KeyError:
+            raise ModelNotFound(f"Model '{name}' not found.")
 
     def _populate(self) -> None:
         """Cache models for faster self._get_model."""
-        unique_models = {}
-        ambiguous_models = []
+        if self._unique_models is not None:
+            return
 
-        all_models = apps.all_models
+        self._unique_models = {}
+        self._ambiguous_models = []
 
-        for app_model in all_models.values():
-            for name, model in app_model.items():
-                if name not in unique_models:
-                    unique_models[name] = model
-                else:
-                    ambiguous_models.append(name)
-
-        for name in ambiguous_models:
-            unique_models.pop(name, None)
-
-        self._ambiguous_models = ambiguous_models
-        self._unique_models = unique_models
+        for model in apps.get_models():
+            model_name = model.__name__
+            if model_name in self._unique_models:
+                self._ambiguous_models.append(model_name)
+                del self._unique_models[model_name]
+            elif model_name not in self._ambiguous_models:
+                self._unique_models[model_name] = model
 
 
 def is_iterator(value: Any) -> bool:
