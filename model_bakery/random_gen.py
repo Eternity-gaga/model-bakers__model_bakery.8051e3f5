@@ -219,20 +219,22 @@ def gen_interval(interval_key: str = "milliseconds", offset: int = 0) -> timedel
 
 
 def gen_content_type():
-    from django.apps import apps
-    from django.contrib.contenttypes.models import ContentType
-
-    try:
-        return ContentType.objects.get_for_model(baker_random.choice(apps.get_models()))
-    except (AssertionError, RuntimeError):
-        # AssertionError is raised by Django's test framework when db access is not available:
-        # https://github.com/django/django/blob/stable/4.0.x/django/test/testcases.py#L150
-        # RuntimeError is raised by pytest-django when db access is not available:
-        # https://github.com/pytest-dev/pytest-django/blob/v4.5.2/pytest_django/plugin.py#L709
-        warnings.warn(
-            "Database access disabled, returning ContentType raw instance", stacklevel=1
-        )
-        return ContentType()
+    """Generate a random content type string."""
+    content_types = [
+        "text/plain",
+        "text/html",
+        "application/json",
+        "application/xml",
+        "application/octet-stream",
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "audio/mpeg",
+        "video/mp4",
+        "multipart/form-data",
+        "application/x-www-form-urlencoded",
+    ]
+    return baker_random.choice(content_types)
 
 
 def gen_uuid() -> UUID:
