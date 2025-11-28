@@ -48,7 +48,7 @@ def gen_image_field() -> ContentFile:
         return get_content_file(f.read(), name=name)
 
 
-def gen_from_list(a_list: Union[List[str], range]) -> Callable:
+def gen_from_list(a_list: Union[List[str], range]) ->Callable:
     """Make sure all values of the field are generated from a list.
 
     Examples:
@@ -59,7 +59,9 @@ def gen_from_list(a_list: Union[List[str], range]) -> Callable:
         >>>     attr_mapping = {'some_field': gen_from_list(['A', 'B', 'C'])}
 
     """
-    return lambda: baker_random.choice(list(a_list))
+    def inner():
+        return baker_random.choice(a_list)
+    return inner
 
 
 # -- DEFAULT GENERATORS --
