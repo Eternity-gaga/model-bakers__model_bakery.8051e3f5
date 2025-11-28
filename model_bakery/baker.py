@@ -251,24 +251,19 @@ class ModelFinder:
 
         return model
 
-    def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
+    def get_model_by_name(self, name: str) ->Optional[Type[Model]]:
         """Get a model by name.
 
         If a model with that name exists in more than one app, raises
         AmbiguousModelName.
         """
-        name = name.lower()
-
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
-
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
-
-        return cast(Dict, self._unique_models).get(name)
+    
+        if name in self._ambiguous_models:
+            raise AmbiguousModelName(f"Ambiguous model name: {name}")
+    
+        return self._unique_models.get(name)
 
     def _populate(self) -> None:
         """Cache models for faster self._get_model."""
@@ -378,12 +373,20 @@ class Baker(Generic[M]):
         self.init_type_mapping()
 
     def init_type_mapping(self) -> None:
-        self.type_mapping = generators.get_type_mapping()
-        generators_from_settings = getattr(settings, "BAKER_CUSTOM_FIELDS_GEN", {})
-        for k, v in generators_from_settings.items():
-            field_class = import_from_str(k)
-            generator = import_from_str(v)
-            self.type_mapping[field_class] = generator
+        """Initialize the type mapping dictionary with default generators."""
+        self.type_mapping = {
+            BooleanField: generators.get(BooleanField),
+            FileField: generators.get(FileField),
+            ForeignKey: generators.get(ForeignKey),
+            ManyToManyField: generators.get(ManyToManyField),
+            OneToOneField: generators.get(OneToOneField),
+        }
+    
+        if BAKER_CONTENTTYPES:
+            self.type_mapping.update({
+                contenttypes_models.ContentType: generators.get(contenttypes_models.ContentType),
+                GenericForeignKey: generators.get(GenericForeignKey),
+            })
 
     def make(
         self,
@@ -827,14 +830,6 @@ def get_required_values(
 
 def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
     clean_dict = {}
-
-    for k, v in rel_attrs.items():
-        if k.startswith(f"{field_name}__"):
-            splitted_key = k.split("__")
-            key = "__".join(splitted_key[1:])
-            clean_dict[key] = v
-        else:
-            clean_dict[k] = v
 
     return clean_dict
 
