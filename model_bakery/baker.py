@@ -495,11 +495,27 @@ class Baker(Generic[M]):
         return instance
 
     def m2m_value(self, field: ManyToManyField) -> List[Any]:
-        if field.name in self.rel_fields:
-            return self.generate_value(field)
-        if not self.make_m2m or field.null and not field.fill_optional:
+        """Generate values for a ManyToManyField.
+
+        Args:
+            field: The ManyToManyField to generate values for.
+
+        Returns:
+            A list of values to use for the ManyToMany relationship.
+        """
+        if field.has_default():
+            if callable(field.default):
+                return field.default()
+            return field.default
+
+        if not self.make_m2m:
             return []
-        return self.generate_value(field)
+
+        quantity = random_gen.baker_random.randint(1, MAX_MANY_QUANTITY)
+        return [
+            self.generate_value(field, commit=True)
+            for _ in range(quantity)
+        ]
 
     def instance(
         self, attrs: Dict[str, Any], _commit, _save_kwargs, _from_manager
