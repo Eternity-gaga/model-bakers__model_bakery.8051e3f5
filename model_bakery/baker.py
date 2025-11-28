@@ -868,53 +868,30 @@ def bulk_create(baker: Baker[M], quantity: int, **kwargs) -> List[M]:
     Important: there's no way to avoid save calls since Django does
     not return the created objects after a bulk_insert call.
     """
-    # Create a list of entries by calling the prepare method of the Baker instance
-    # quantity number of times, passing in the additional keyword arguments
-    entries = [
-        baker.prepare(
-            **kwargs,
-        )
-        for _ in range(quantity)
-    ]
-
-    _save_related_objs(baker.model, entries, _using=baker._using)
-
-    # Use the desired database to create the entries
+    instances = []
+    fk_objects = []
+    
+    # Prepare all instances first without saving
+    for _ in range(quantity):
+        instance = baker.prepare(**kwargs)
+        instances.append(instance)
+        
+        # Collect related foreign key objects
+        for field in baker.model._meta.fields:
+            if isinstance(field, (ForeignKey, OneToOneField)):
+                fk_obj = getattr(instance, field.name, None)
+                if fk_obj and not fk_obj.pk:
+                    fk_objects.append(fk_obj)
+    
+    # Save all related objects first
+    if fk_objects:
+        _save_related_objs(baker.model, fk_objects, _using=baker._using)
+    
+    # Save all main objects in bulk
+    save_kwargs = kwargs.get('_save_kwargs', {})
     if baker._using:
-        manager = baker.model._base_manager.using(baker._using)
-    else:
-        manager = baker.model._base_manager
-
-    created_entries = manager.bulk_create(entries)
-
-    # set many-to-many relations from kwargs
-    for entry in created_entries:
-        for field in baker.model._meta.many_to_many:
-            if field.name in kwargs:
-                through_model = getattr(entry, field.name).through
-                through_model.objects.bulk_create(
-                    [
-                        through_model(
-                            **{
-                                field.remote_field.name: entry,
-                                field.related_model._meta.model_name: obj,
-                            }
-                        )
-                        for obj in kwargs[field.name]
-                    ]
-                )
-
-        # set many-to-many relations that are specified using related name from kwargs
-        for field in baker.model._meta.get_fields():
-            if field.many_to_many and hasattr(field, "related_model"):
-                reverse_relation_name = (
-                    field.related_query_name
-                    or field.related_name
-                    or f"{field.related_model._meta.model_name}_set"
-                )
-                if reverse_relation_name in kwargs:
-                    getattr(entry, reverse_relation_name).set(
-                        kwargs[reverse_relation_name]
-                    )
-
-    return created_entries
+        save_kwargs['using'] = baker._using
+    
+    baker.model._default_manager.bulk_create(instances, **save_kwargs)
+    
+    return instances
