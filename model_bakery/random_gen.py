@@ -194,12 +194,6 @@ def gen_ip(protocol: str, default_validators: List[Callable]) -> str:
                 generator = gen_ipv4
             except ValidationError:
                 generator = gen_ipv6
-    elif protocol == "ipv4":
-        generator = gen_ipv4
-    elif protocol == "ipv6":
-        generator = gen_ipv6
-    else:
-        generator = gen_ipv46
 
     return generator()
 
