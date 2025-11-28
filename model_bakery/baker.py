@@ -227,7 +227,7 @@ class ModelFinder:
     _unique_models: Optional[Dict[str, Type[Model]]] = None
     _ambiguous_models: Optional[List[str]] = None
 
-    def get_model(self, name: str) -> Type[Model]:
+    def get_model(self, name: str) ->Type[Model]:
         """Get a model.
 
         Args:
@@ -237,19 +237,16 @@ class ModelFinder:
             object: a model class
 
         """
-        try:
-            if "." in name:
-                app_label, model_name = name.split(".")
-                model = apps.get_model(app_label, model_name)
-            else:
-                model = self.get_model_by_name(name)
-        except LookupError:
-            model = None
-
-        if not model:
-            raise ModelNotFound(f"Could not find model '{name.title()}'.")
-
-        return model
+        if '.' in name:
+            try:
+                return apps.get_model(name)
+            except LookupError:
+                raise ModelNotFound(f'Model "{name}" not found.')
+        else:
+            model = self.get_model_by_name(name)
+            if model is None:
+                raise ModelNotFound(f'Model "{name}" not found.')
+            return model
 
     def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
         """Get a model by name.
