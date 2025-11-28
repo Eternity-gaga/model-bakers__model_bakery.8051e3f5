@@ -497,8 +497,6 @@ class Baker(Generic[M]):
     def m2m_value(self, field: ManyToManyField) -> List[Any]:
         if field.name in self.rel_fields:
             return self.generate_value(field)
-        if not self.make_m2m or field.null and not field.fill_optional:
-            return []
         return self.generate_value(field)
 
     def instance(
