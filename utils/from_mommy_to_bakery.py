@@ -85,17 +85,6 @@ def check_files(dry_run):
     exclude.extend(excluded_by_gitignore)
 
     to_be_renamed = []
-    for root, dirs, files in os.walk(".", topdown=True):
-        dirs[:] = [directory for directory in dirs if directory not in exclude]
-
-        for file_ in files:
-            if file_ in exclude or not file_.endswith(".py"):
-                continue
-
-            file_path = f"{root}/{file_}"
-            if file_ == "mommy_recipes.py":
-                to_be_renamed.append(file_path)
-            _replace_legacy_terms(file_path, dry_run)
 
     _rename_recipe_file(to_be_renamed, dry_run)
 
