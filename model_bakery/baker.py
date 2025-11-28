@@ -555,7 +555,6 @@ class Baker(Generic[M]):
             return
 
         kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
 
         make(related.field.model, **kwargs)
 
@@ -810,17 +809,7 @@ def get_required_values(
     required_values = {}  # type: Dict[str, Any]
     if hasattr(generator, "required"):
         for item in generator.required:  # type: ignore[attr-defined]
-            if callable(item):  # baker can deal with the nasty hacking too!
-                key, value = item(field)
-                required_values[key] = value
-
-            elif isinstance(item, str):
-                required_values[item] = getattr(field, item)
-
-            else:
-                raise ValueError(
-                    f"Required value '{item}' is of wrong type. Don't make baker sad."
-                )
+            pass
 
     return required_values
 

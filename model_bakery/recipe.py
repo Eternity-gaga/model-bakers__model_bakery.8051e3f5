@@ -151,13 +151,16 @@ class Recipe(Generic[M]):
     ) -> M: ...
 
     @overload
-    def prepare(
-        self,
-        _quantity: int,
-        _save_related: bool = False,
-        _using: str = "",
-        **attrs: Any,
-    ) -> List[M]: ...
+    def prepare(self, _quantity: int, _save_related: bool=False, _using: str='',
+        **attrs: Any) ->List[M]:
+        defaults = {
+            "_quantity": _quantity,
+            "_save_related": _save_related,
+        }
+        defaults.update(attrs)
+        return baker.prepare(
+            self._model, _using=_using, **self._mapping(_using, defaults)
+        )
 
     def prepare(
         self,
