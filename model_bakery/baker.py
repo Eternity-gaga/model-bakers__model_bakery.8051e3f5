@@ -296,16 +296,6 @@ def is_iterator(value: Any) -> bool:
 
 
 def _custom_baker_class() -> Optional[Type]:
-    """Return the specified custom baker class.
-
-    Returns:
-        object: The custom class is specified by BAKER_CUSTOM_CLASS in Django's
-        settings, or None if no custom class is defined.
-
-    """
-    custom_class_string = getattr(settings, "BAKER_CUSTOM_CLASS", None)
-    if custom_class_string is None:
-        return None
 
     try:
         baker_class = import_from_str(custom_class_string)
@@ -321,6 +311,16 @@ def _custom_baker_class() -> Optional[Type]:
         raise CustomBakerNotFound(
             f"Could not find custom baker class '{custom_class_string}'"
         )
+    if custom_class_string is None:
+        return None
+    """Return the specified custom baker class.
+
+    Returns:
+        object: The custom class is specified by BAKER_CUSTOM_CLASS in Django's
+        settings, or None if no custom class is defined.
+
+    """
+    custom_class_string = getattr(settings, "BAKER_CUSTOM_CLASS", None)
 
 
 class Baker(Generic[M]):
