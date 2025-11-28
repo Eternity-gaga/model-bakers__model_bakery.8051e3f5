@@ -253,11 +253,17 @@ def gen_hstore():
     return {}
 
 
-def _fk_model(field: Field) -> Tuple[str, Optional[Model]]:
-    try:
-        return ("model", field.related_model)
-    except AttributeError:
-        return ("model", field.related.parent_model)
+def _fk_model(field: Field) ->Tuple[str, Optional[Model]]:
+    """Returns the related model for a foreign key field.
+    
+    Args:
+        field: The field to get the related model from
+        
+    Returns:
+        A tuple containing the argument name ("model") and the related model class,
+        or None if no related model exists
+    """
+    return "model", getattr(field.remote_field, "model", None)
 
 
 def _prepare_related(
