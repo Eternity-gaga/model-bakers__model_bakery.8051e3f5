@@ -212,10 +212,27 @@ def gen_byte_string(max_length: int = 16) -> bytes:
     return bytes(generator)
 
 
-def gen_interval(interval_key: str = "milliseconds", offset: int = 0) -> timedelta:
-    interval = gen_integer() + offset
-    kwargs = {interval_key: interval}
-    return timedelta(**kwargs)
+def gen_interval(interval_key: str='milliseconds', offset: int=0) ->timedelta:
+    """Generate a timedelta based on the given interval key and offset.
+    
+    Args:
+        interval_key: The unit of time for the interval (milliseconds, seconds, 
+                     minutes, hours, days, weeks). Defaults to 'milliseconds'.
+        offset: The amount to add to the interval. Defaults to 0.
+    
+    Returns:
+        A timedelta object representing the interval.
+    """
+    offset = abs(offset)
+    interval_map = {
+        'milliseconds': {'milliseconds': offset},
+        'seconds': {'seconds': offset},
+        'minutes': {'minutes': offset},
+        'hours': {'hours': offset},
+        'days': {'days': offset},
+        'weeks': {'weeks': offset},
+    }
+    return timedelta(**interval_map.get(interval_key, {'milliseconds': offset}))
 
 
 def gen_content_type():
