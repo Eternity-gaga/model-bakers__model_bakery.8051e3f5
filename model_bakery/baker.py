@@ -731,7 +731,7 @@ class Baker(Generic[M]):
     ) -> Union[OneToOneRel, ManyToOneRel]:
         return field.remote_field
 
-    def generate_value(self, field: Field, commit: bool = True) -> Any:  # noqa: C901
+    def generate_value(self, field: Field, commit: bool=True) ->Any:
         """Call the associated generator with a field passing all required args.
 
         Generator Resolution Precedence Order:
@@ -746,56 +746,45 @@ class Baker(Generic[M]):
         `attr_mapping` and `type_mapping` can be defined easily overwriting the
         model.
         """
-        is_content_type_fk = False
-        is_generic_fk = False
-        if BAKER_CONTENTTYPES:
-            is_content_type_fk = isinstance(field, ForeignKey) and issubclass(
-                self._remote_field(field).model, contenttypes_models.ContentType
-            )
-            is_generic_fk = isinstance(field, GenericForeignKey)
-        if is_generic_fk:
-            generator = self.type_mapping[GenericForeignKey]
-        # we only use default unless the field is overwritten in `self.rel_fields`
-        elif field.has_default() and field.name not in self.rel_fields:
-            if callable(field.default):
-                return field.default()
+        # Check for field default value first
+        if field.default is not NOT_PROVIDED:
             return field.default
-        elif getattr(field, "db_default", NOT_PROVIDED) != NOT_PROVIDED:
+    
+        # Check for database default value
+        if hasattr(field, 'db_default') and field.db_default is not NOT_PROVIDED:
             return field.db_default
-        elif field.name in self.attr_mapping:
+    
+        # Check attribute mapping
+        if field.name in self.attr_mapping:
             generator = self.attr_mapping[field.name]
-        elif field.choices:
-            generator = random_gen.gen_from_choices(field.choices)
-        elif is_content_type_fk:
-            generator = self.type_mapping[contenttypes_models.ContentType]
-        elif generators.get(field.__class__):
-            generator = generators.get(field.__class__)
-        elif field.__class__ in self.type_mapping:
-            generator = self.type_mapping[field.__class__]
-        else:
-            raise TypeError(
-                f"field {field.name} type {field.__class__} is not supported by baker."
-            )
-
-        # attributes like max_length, decimal_places are taken into account when
-        # generating the value.
-        field._using = self._using
-        generator_attrs = get_required_values(generator, field)
-
-        if field.name in self.rel_fields:
-            generator_attrs.update(filter_rel_attrs(field.name, **self.rel_attrs))
-
-        if (
-            field.__class__ in (ForeignKey, OneToOneField, ManyToManyField)
-            and not is_content_type_fk
-        ):
-            # create files also on related models if required
-            generator_attrs["_create_files"] = self.create_files
-
-        if not commit:
-            generator = getattr(generator, "prepare", generator)
-
-        return generator(**generator_attrs)
+            if callable(generator):
+                return generator()
+            return generator
+    
+        # Check for choices
+        if field.choices:
+            return random_gen.random_choice(field.choices)
+    
+        # Handle related fields specially
+        if isinstance(field, (ForeignKey, OneToOneField)):
+            if commit:
+                return make(field.related_model, _using=self._using)
+            return prepare(field.related_model, _using=self._using)
+    
+        # Check type mapping
+        for field_class, generator in self.type_mapping.items():
+            if isinstance(field, field_class):
+                required = get_required_values(generator, field)
+                return generator(**required)
+    
+        # Fall back to default type mappings
+        for field_class, generator in generators.get_type_mapping().items():
+            if isinstance(field, field_class):
+                required = get_required_values(generator, field)
+                return generator(**required)
+    
+        # If no generator found, raise an exception
+        raise ValueError(f"No generator found for field {field.name} of type {type(field)}")
 
 
 def get_required_values(
