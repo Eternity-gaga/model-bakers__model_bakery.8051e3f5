@@ -133,17 +133,11 @@ def gen_slug(max_length: int) -> str:
 gen_slug.required = ["max_length"]  # type: ignore[attr-defined]
 
 
-def gen_text() -> str:
-    warnings.warn(
-        "\n"
-        "Accessing `model_bakery.random_gen.gen_text` is deprecated "
-        "and will be removed in a future major release. Please use "
-        "`model_bakery.random_gen.gen_string` instead."
-        "\n",
-        DeprecationWarning,
-        stacklevel=2,
-    )
-    return gen_string(MAX_LENGTH)
+def gen_text() ->str:
+    """TODO: Implement this function"""
+    chars = string.ascii_letters + string.digits + string.punctuation + ' \n\t'
+    length = baker_random.randint(1, MAX_LENGTH)
+    return ''.join(baker_random.choice(chars) for _ in range(length))
 
 
 def gen_boolean() -> bool:
