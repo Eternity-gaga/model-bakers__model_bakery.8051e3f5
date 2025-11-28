@@ -188,12 +188,6 @@ def prepare(
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
-    if _quantity:
-        return [
-            baker.prepare(_save_related=_save_related, **attrs)
-            for i in range(_quantity)
-        ]
-
     return baker.prepare(_save_related=_save_related, **attrs)
 
 
@@ -251,24 +245,19 @@ class ModelFinder:
 
         return model
 
-    def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
+    def get_model_by_name(self, name: str) ->Optional[Type[Model]]:
         """Get a model by name.
 
         If a model with that name exists in more than one app, raises
         AmbiguousModelName.
         """
-        name = name.lower()
-
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
-
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
-
-        return cast(Dict, self._unique_models).get(name)
+    
+        if name in self._ambiguous_models:
+            raise AmbiguousModelName(f"Ambiguous model name: {name}")
+    
+        return self._unique_models.get(name)
 
     def _populate(self) -> None:
         """Cache models for faster self._get_model."""
@@ -547,17 +536,34 @@ class Baker(Generic[M]):
 
         return instance
 
-    def create_by_related_name(
-        self, instance: Model, related: Union[ManyToOneRel, OneToOneRel]
-    ) -> None:
-        rel_name = related.get_accessor_name()
-        if not rel_name or rel_name not in self.rel_fields:
+    def create_by_related_name(self, instance: Model, related: Union[
+        ManyToOneRel, OneToOneRel]) ->None:
+        """Create related objects for a model instance based on the related name."""
+        related_name = related.get_accessor_name()
+        if not related_name:
             return
 
-        kwargs = filter_rel_attrs(rel_name, **self.rel_attrs)
-        kwargs[related.field.name] = instance
+        if related_name in self.rel_attrs:
+            value = self.rel_attrs[related_name]
+            if callable(value):
+                value = value()
 
-        make(related.field.model, **kwargs)
+            if is_iterator(value):
+                value = list(value)
+
+            if isinstance(value, (list, tuple)):
+                related_manager = getattr(instance, related_name)
+                related_model = related.related_model
+                baker = Baker.create(related_model, _using=self._using)
+                created = [baker.make(**v) if isinstance(v, dict) else v for v in value]
+                related_manager.set(created)
+            else:
+                if isinstance(value, dict):
+                    related_model = related.related_model
+                    baker = Baker.create(related_model, _using=self._using)
+                    value = baker.make(**value)
+                setattr(instance, related_name, value)
+                instance.save()
 
     def _clean_attrs(self, attrs: Dict[str, Any]) -> None:
         def is_rel_field(x: str):

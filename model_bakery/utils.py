@@ -73,38 +73,6 @@ def seq(value, increment_by=1, start=None, suffix=None):
     """
     _validate_sequence_parameters(value, increment_by, start, suffix)
 
-    if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
-        if type(value) is datetime.date:
-            date = datetime.datetime.combine(value, datetime.datetime.now().time())
-        elif type(value) is datetime.time:
-            date = datetime.datetime.combine(datetime.date.today(), value)
-        else:
-            date = value
-
-        # convert to epoch time
-        epoch_datetime = datetime.datetime(1970, 1, 1, tzinfo=date.tzinfo)
-        start = (date - epoch_datetime).total_seconds()
-        increment_by = increment_by.total_seconds()
-        for n in itertools.count(increment_by, increment_by):
-            series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
-            )
-
-            if type(value) is datetime.time:
-                yield series_date.time()
-            elif type(value) is datetime.date:
-                yield series_date.date()
-            else:
-                yield series_date
-    else:
-        for n in itertools.count(
-            increment_by if start is None else start, increment_by
-        ):
-            if suffix:
-                yield value + str(n) + suffix
-            else:
-                yield value + type(value)(n)
-
 
 def _validate_sequence_parameters(value, increment_by, start, suffix) -> None:
     if suffix:
