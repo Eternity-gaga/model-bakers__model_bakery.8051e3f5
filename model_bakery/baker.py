@@ -676,26 +676,7 @@ class Baker(Generic[M]):
                 manager.set(values, clear=True)
 
     def _handle_m2m(self, instance: Model):
-        for key, values in self.m2m_dict.items():
-            if callable(values):
-                values = values()
-
-            for value in values:
-                if not value.pk:
-                    value.save()
-            m2m_relation = getattr(instance, key)
-            through_model = m2m_relation.through
-
-            # using related manager to fire m2m_changed signal
-            if through_model._meta.auto_created:
-                m2m_relation.add(*values)
-            else:
-                for value in values:
-                    base_kwargs = {
-                        m2m_relation.source_field_name: instance,
-                        m2m_relation.target_field_name: value,
-                    }
-                    make(through_model, _using=self._using, **base_kwargs)
+        pass
 
     def _handle_generic_foreign_keys(self, instance: Model, attrs: Dict[str, Any]):
         """Set content type and object id for GenericForeignKey fields."""
