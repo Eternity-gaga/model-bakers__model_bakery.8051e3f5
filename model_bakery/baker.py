@@ -162,12 +162,29 @@ def prepare(
 @overload
 def prepare(
     _model: Union[str, Type[M]],
-    _quantity: int,
+    _quantity: Optional[int] = None,
     _save_related: bool = False,
     _using: str = "",
     _fill_optional: Union[List[str], bool] = False,
     **attrs,
-) -> List[M]: ...
+) -> Union[M, List[M]]:
+    """Create but do not persist an instance from a given model.
+
+    Baker fills the fields with random values, or you can specify which
+    fields you want to define its values by yourself.
+    """
+    attrs.update({"_fill_optional": _fill_optional})
+    baker = Baker.create(_model, _using=_using)
+    if _valid_quantity(_quantity):
+        raise InvalidQuantityException
+
+    if _quantity:
+        return [
+            baker.prepare(_save_related=_save_related, **attrs)
+            for _ in range(_quantity)
+        ]
+
+    return baker.prepare(_save_related=_save_related, **attrs)
 
 
 def prepare(
