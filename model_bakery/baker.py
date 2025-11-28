@@ -825,18 +825,24 @@ def get_required_values(
     return required_values
 
 
-def filter_rel_attrs(field_name: str, **rel_attrs) -> Dict[str, Any]:
-    clean_dict = {}
-
+def filter_rel_attrs(field_name: str, **rel_attrs) ->Dict[str, Any]:
+    """Filter related attributes for a given field name.
+    
+    Args:
+        field_name: The name of the field to filter attributes for
+        **rel_attrs: Dictionary of relationship attributes in format "field__attr"
+        
+    Returns:
+        Dictionary containing only the attributes related to field_name, with the
+        field_name prefix removed.
+    """
+    prefix = f"{field_name}__"
+    filtered = {}
     for k, v in rel_attrs.items():
-        if k.startswith(f"{field_name}__"):
-            splitted_key = k.split("__")
-            key = "__".join(splitted_key[1:])
-            clean_dict[key] = v
-        else:
-            clean_dict[k] = v
-
-    return clean_dict
+        if k.startswith(prefix):
+            new_key = k[len(prefix):]
+            filtered[new_key] = v
+    return filtered
 
 
 def _save_related_objs(model, objects, _using=None) -> None:
