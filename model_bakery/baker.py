@@ -684,7 +684,6 @@ class Baker(Generic[M]):
                 if not value.pk:
                     value.save()
             m2m_relation = getattr(instance, key)
-            through_model = m2m_relation.through
 
             # using related manager to fire m2m_changed signal
             if through_model._meta.auto_created:
