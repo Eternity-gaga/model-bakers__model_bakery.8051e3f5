@@ -147,6 +147,7 @@ def gen_text() -> str:
 
 
 def gen_boolean() -> bool:
+    """Return a random boolean value (True or False)."""
     return baker_random.choice((True, False))
 
 
