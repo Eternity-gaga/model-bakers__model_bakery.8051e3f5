@@ -300,7 +300,8 @@ def gen_coords() -> str:
     return f"{gen_coord()} {gen_coord()}"
 
 
-def gen_point() -> str:
+def gen_point() ->str:
+    """TODO: Implement this function"""
     return f"POINT ({gen_coords()})"
 
 
