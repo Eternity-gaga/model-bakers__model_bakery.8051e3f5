@@ -67,7 +67,19 @@ MAX_MANY_QUANTITY = 5
 
 
 def _valid_quantity(quantity: Optional[Union[str, int]]) -> bool:
-    return quantity is not None and (not isinstance(quantity, int) or quantity < 1)
+    """Check if a quantity is invalid for baker operations.
+    
+    Returns True if the quantity is invalid (should raise exception),
+    False if the quantity is valid.
+    """
+    if quantity is None:
+        return False
+        
+    try:
+        q = int(quantity) if isinstance(quantity, str) else quantity
+        return q <= 0
+    except (ValueError, TypeError):
+        return True
 
 
 def _is_auto_datetime_field(field: Field) -> bool:
