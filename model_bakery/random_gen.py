@@ -99,8 +99,13 @@ def gen_decimal(max_digits: int, decimal_places: int) -> Decimal:
 gen_decimal.required = ["max_digits", "decimal_places"]  # type: ignore[attr-defined]
 
 
-def gen_date() -> date:
-    return now().date()
+def gen_date() ->date:
+    """TODO: Implement this function"""
+    start_date = date(1970, 1, 1)
+    end_date = date.today()
+    delta = end_date - start_date
+    random_days = baker_random.randint(0, delta.days)
+    return start_date + timedelta(days=random_days)
 
 
 def gen_datetime() -> datetime:
