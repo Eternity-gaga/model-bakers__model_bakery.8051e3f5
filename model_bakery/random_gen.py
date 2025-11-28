@@ -151,6 +151,7 @@ def gen_boolean() -> bool:
 
 
 def gen_null_boolean():
+    """TODO: Implement this function"""
     return baker_random.choice((True, False, None))
 
 
