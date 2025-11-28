@@ -166,9 +166,6 @@ class Recipe(Generic[M]):
         _using: str = "",
         **attrs: Any,
     ) -> Union[M, List[M]]:
-        defaults = {
-            "_save_related": _save_related,
-        }
         if _quantity is not None:
             defaults["_quantity"] = _quantity  # type: ignore[assignment]
 
@@ -177,10 +174,13 @@ class Recipe(Generic[M]):
             self._model, _using=_using, **self._mapping(_using, defaults)
         )
 
-    def extend(self: _T, **attrs: Any) -> _T:
-        attr_mapping = self.attr_mapping.copy()
-        attr_mapping.update(attrs)
-        return type(self)(self._model, **attr_mapping)
+    def extend(self: _T, **attrs: Any) ->_T:
+        """TODO: Implement this function"""
+        new_recipe = self.__class__(self._model)
+        new_recipe.attr_mapping = self.attr_mapping.copy()
+        new_recipe.attr_mapping.update(attrs)
+        new_recipe._iterator_backups = self._iterator_backups.copy()
+        return new_recipe
 
 
 def _load_recipe_from_calling_module(recipe: str) -> Recipe[Model]:

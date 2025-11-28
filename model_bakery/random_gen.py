@@ -269,9 +269,9 @@ def _prepare_related(
 
 
 def gen_related(model, _create_files=False, **attrs):
+    """Generate a related model instance."""
     from .baker import make
-
-    return make(model, _create_files=_create_files, **attrs)
+    return make(model, _create_files=_create_files, _quantity=None, **attrs)
 
 
 gen_related.required = [_fk_model, "_using"]  # type: ignore[attr-defined]
