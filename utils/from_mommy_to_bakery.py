@@ -40,8 +40,6 @@ def _find_changes(content, pattern, new_value):
 
 
 def _rename_recipe_file(to_be_renamed, dry_run):
-    if dry_run is True:
-        print("Will be renamed:")
     for old_recipe_file in to_be_renamed:
         root = old_recipe_file[: old_recipe_file.rfind("/")]
         if dry_run is False:
