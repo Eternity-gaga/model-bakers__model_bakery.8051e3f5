@@ -33,7 +33,7 @@ def import_from_str(import_string: Optional[Union[Callable, str]]) -> Any:
     return import_string
 
 
-def get_calling_module(levels_back: int) -> Optional[ModuleType]:
+def get_calling_module(levels_back: int) ->Optional[ModuleType]:
     """Get the module some number of stack frames back from the current one.
 
     Make sure to account for the number of frames between the "calling" code
@@ -45,8 +45,12 @@ def get_calling_module(levels_back: int) -> Optional[ModuleType]:
     Returns:
         (ModuleType): the module from which the code was called
     """
-    frame = inspect.stack()[levels_back + 1][0]
-    return inspect.getmodule(frame)
+    try:
+        frame = inspect.stack()[levels_back + 1]
+        module_name = frame[0].f_globals['__name__']
+        return importlib.import_module(module_name)
+    except (IndexError, KeyError, ImportError):
+        return None
 
 
 def seq(value, increment_by=1, start=None, suffix=None):
@@ -75,7 +79,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
 
     if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
         if type(value) is datetime.date:
-            date = datetime.datetime.combine(value, datetime.datetime.now().time())
+            pass
         elif type(value) is datetime.time:
             date = datetime.datetime.combine(datetime.date.today(), value)
         else:
@@ -83,12 +87,8 @@ def seq(value, increment_by=1, start=None, suffix=None):
 
         # convert to epoch time
         epoch_datetime = datetime.datetime(1970, 1, 1, tzinfo=date.tzinfo)
-        start = (date - epoch_datetime).total_seconds()
         increment_by = increment_by.total_seconds()
         for n in itertools.count(increment_by, increment_by):
-            series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
-            )
 
             if type(value) is datetime.time:
                 yield series_date.time()

@@ -262,12 +262,6 @@ class ModelFinder:
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
 
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
-
         return cast(Dict, self._unique_models).get(name)
 
     def _populate(self) -> None:
@@ -811,7 +805,6 @@ def get_required_values(
     if hasattr(generator, "required"):
         for item in generator.required:  # type: ignore[attr-defined]
             if callable(item):  # baker can deal with the nasty hacking too!
-                key, value = item(field)
                 required_values[key] = value
 
             elif isinstance(item, str):
