@@ -251,24 +251,19 @@ class ModelFinder:
 
         return model
 
-    def get_model_by_name(self, name: str) -> Optional[Type[Model]]:
+    def get_model_by_name(self, name: str) ->Optional[Type[Model]]:
         """Get a model by name.
 
         If a model with that name exists in more than one app, raises
         AmbiguousModelName.
         """
-        name = name.lower()
-
         if self._unique_models is None or self._ambiguous_models is None:
             self._populate()
-
-        if name in cast(List, self._ambiguous_models):
-            raise AmbiguousModelName(
-                f"{name.title()} is a model in more than one app. "
-                'Use the form "app.model".'
-            )
-
-        return cast(Dict, self._unique_models).get(name)
+    
+        if name in self._ambiguous_models:
+            raise AmbiguousModelName(f"Ambiguous model name: {name}")
+    
+        return self._unique_models.get(name)
 
     def _populate(self) -> None:
         """Cache models for faster self._get_model."""
