@@ -24,8 +24,6 @@ def import_from_str(import_string: Optional[Union[Callable, str]]) -> Any:
 
         if apps:
             model = apps.all_models.get(path, {}).get(field_name.lower())
-            if model:
-                return model
 
         module = importlib.import_module(path)
         return getattr(module, field_name)
@@ -72,38 +70,25 @@ def seq(value, increment_by=1, start=None, suffix=None):
         object: generated values for sequential data
     """
     _validate_sequence_parameters(value, increment_by, start, suffix)
-
+    
     if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
-        if type(value) is datetime.date:
-            date = datetime.datetime.combine(value, datetime.datetime.now().time())
-        elif type(value) is datetime.time:
-            date = datetime.datetime.combine(datetime.date.today(), value)
-        else:
-            date = value
-
-        # convert to epoch time
-        epoch_datetime = datetime.datetime(1970, 1, 1, tzinfo=date.tzinfo)
-        start = (date - epoch_datetime).total_seconds()
-        increment_by = increment_by.total_seconds()
-        for n in itertools.count(increment_by, increment_by):
-            series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
-            )
-
-            if type(value) is datetime.time:
-                yield series_date.time()
-            elif type(value) is datetime.date:
-                yield series_date.date()
+        for n in itertools.count():
+            if n == 0:
+                yield tz_aware(value) if isinstance(value, datetime.datetime) else value
             else:
-                yield series_date
+                new_value = value + (increment_by * n)
+                yield tz_aware(new_value) if isinstance(new_value, datetime.datetime) else new_value
+    elif isinstance(value, (int, float)):
+        start = start if start is not None else 0
+        for n in itertools.count(start, increment_by):
+            yield value + n
+    elif isinstance(value, str):
+        start = start if start is not None else 0
+        suffix = suffix if suffix is not None else ""
+        for n in itertools.count(start, increment_by):
+            yield f"{value}{n}{suffix}"
     else:
-        for n in itertools.count(
-            increment_by if start is None else start, increment_by
-        ):
-            if suffix:
-                yield value + str(n) + suffix
-            else:
-                yield value + type(value)(n)
+        raise TypeError(f"Unsupported type for sequence: {type(value)}")
 
 
 def _validate_sequence_parameters(value, increment_by, start, suffix) -> None:

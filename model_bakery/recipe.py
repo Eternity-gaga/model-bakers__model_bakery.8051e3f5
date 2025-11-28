@@ -50,9 +50,9 @@ class Recipe(Generic[M]):
                 continue
             elif isinstance(v, collections.abc.Iterator):
                 if isinstance(self._model, str):
-                    m = finder.get_model(self._model)
-                else:
                     m = self._model
+                else:
+                    m = finder.get_model(self._model)
                 if k not in self._iterator_backups or not m.objects.exists():
                     self._iterator_backups[k] = itertools.tee(
                         self._iterator_backups.get(k, [v])[0]
@@ -169,8 +169,6 @@ class Recipe(Generic[M]):
         defaults = {
             "_save_related": _save_related,
         }
-        if _quantity is not None:
-            defaults["_quantity"] = _quantity  # type: ignore[assignment]
 
         defaults.update(attrs)
         return baker.prepare(
@@ -235,19 +233,24 @@ def foreign_key(
 
 
 class related(Generic[M]):  # FIXME
-    def __init__(self, *args: Union[str, Recipe[M]]) -> None:
-        self.related = []  # type: List[Recipe[M]]
-        for recipe in args:
-            if isinstance(recipe, Recipe):
+    def __init__(self, *args: Union[str, Recipe[M]]) ->None:
+        """Initialize a related field with one or more recipes.
+    
+        Args:
+            *args: Recipes or recipe names to use for the related field.
+        """
+        self.related = []
+        for arg in args:
+            if isinstance(arg, str):
+                try:
+                    # Try to load from another module
+                    recipe = baker._recipe(arg)
+                except (AttributeError, ImportError, ValueError):
+                    # Probably not in another module, so load it from calling module
+                    recipe = _load_recipe_from_calling_module(arg)
                 self.related.append(recipe)
-            elif isinstance(recipe, str):
-                recipe = _load_recipe_from_calling_module(recipe)
-                if recipe:
-                    self.related.append(recipe)
-                else:
-                    raise RecipeNotFound
             else:
-                raise TypeError("Not a recipe")
+                self.related.append(arg)
 
     def make(self) -> List[Union[M, List[M]]]:
         """Persist objects to m2m relation."""
