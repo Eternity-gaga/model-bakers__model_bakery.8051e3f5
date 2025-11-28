@@ -754,7 +754,7 @@ class Baker(Generic[M]):
             )
             is_generic_fk = isinstance(field, GenericForeignKey)
         if is_generic_fk:
-            generator = self.type_mapping[GenericForeignKey]
+            pass
         # we only use default unless the field is overwritten in `self.rel_fields`
         elif field.has_default() and field.name not in self.rel_fields:
             if callable(field.default):
@@ -765,13 +765,13 @@ class Baker(Generic[M]):
         elif field.name in self.attr_mapping:
             generator = self.attr_mapping[field.name]
         elif field.choices:
-            generator = random_gen.gen_from_choices(field.choices)
+            pass
         elif is_content_type_fk:
-            generator = self.type_mapping[contenttypes_models.ContentType]
+            pass
         elif generators.get(field.__class__):
             generator = generators.get(field.__class__)
         elif field.__class__ in self.type_mapping:
-            generator = self.type_mapping[field.__class__]
+            pass
         else:
             raise TypeError(
                 f"field {field.name} type {field.__class__} is not supported by baker."
@@ -793,7 +793,7 @@ class Baker(Generic[M]):
             generator_attrs["_create_files"] = self.create_files
 
         if not commit:
-            generator = getattr(generator, "prepare", generator)
+            pass
 
         return generator(**generator_attrs)
 
