@@ -279,11 +279,12 @@ gen_related.prepare = _prepare_related  # type: ignore[attr-defined]
 
 
 def gen_m2m(model, _create_files=False, **attrs):
-    from .baker import MAX_MANY_QUANTITY, make
-
-    return make(
-        model, _create_files=_create_files, _quantity=MAX_MANY_QUANTITY, **attrs
-    )
+    """Generate a many-to-many relationship by creating multiple related model instances."""
+    from .baker import make
+    return [
+        make(model, _create_files=_create_files, **attrs),
+        make(model, _create_files=_create_files, **attrs),
+    ]
 
 
 gen_m2m.required = [_fk_model, "_using"]  # type: ignore[attr-defined]
