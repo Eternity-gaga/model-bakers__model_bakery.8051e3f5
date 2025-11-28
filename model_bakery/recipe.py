@@ -50,9 +50,9 @@ class Recipe(Generic[M]):
                 continue
             elif isinstance(v, collections.abc.Iterator):
                 if isinstance(self._model, str):
-                    m = finder.get_model(self._model)
-                else:
                     m = self._model
+                else:
+                    m = finder.get_model(self._model)
                 if k not in self._iterator_backups or not m.objects.exists():
                     self._iterator_backups[k] = itertools.tee(
                         self._iterator_backups.get(k, [v])[0]
