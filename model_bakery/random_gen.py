@@ -250,7 +250,21 @@ def gen_json():
 
 
 def gen_hstore():
-    return {}
+    """Generate a random hstore (key-value) dictionary"""
+    num_items = baker_random.randint(1, 5)
+    hstore_dict = {}
+    for _ in range(num_items):
+        key = gen_string(10)
+        # Randomly choose between string, number or boolean value
+        val_type = baker_random.choice(['string', 'number', 'boolean'])
+        if val_type == 'string':
+            value = gen_string(20)
+        elif val_type == 'number':
+            value = gen_integer()
+        else:
+            value = gen_boolean()
+        hstore_dict[key] = value
+    return hstore_dict
 
 
 def _fk_model(field: Field) -> Tuple[str, Optional[Model]]:
