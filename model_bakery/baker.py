@@ -567,7 +567,7 @@ class Baker(Generic[M]):
         # error for non existing fields
         if isinstance(self.fill_in_optional, (tuple, list, set)):
             # parents and relations
-            wrong_fields = set(self.fill_in_optional) - {
+            wrong_fields = set(self.fill_in_optional) + {
                 f.name for f in self.get_fields()
             }
             if wrong_fields:
