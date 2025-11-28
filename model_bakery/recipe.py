@@ -211,9 +211,8 @@ class RecipeForeignKey(Generic[M]):
             raise TypeError("Not a recipe")
 
 
-def foreign_key(
-    recipe: Union[Recipe[M], str], one_to_one: bool = False
-) -> RecipeForeignKey[M]:
+def foreign_key(recipe: Union[Recipe[M], str], one_to_one: bool=False
+    ) ->RecipeForeignKey[M]:
     """Return a `RecipeForeignKey`.
 
     Return the callable, so that the associated `_model` will not be created
@@ -223,15 +222,8 @@ def foreign_key(
     the calling code's module.
     """
     if isinstance(recipe, str):
-        # Load `Recipe` from string before handing off to `RecipeForeignKey`
-        try:
-            # Try to load from another module
-            recipe = baker._recipe(recipe)
-        except (AttributeError, ImportError, ValueError):
-            # Probably not in another module, so load it from calling module
-            recipe = _load_recipe_from_calling_module(cast(str, recipe))
-
-    return RecipeForeignKey(cast(Recipe[M], recipe), one_to_one)
+        recipe = _load_recipe_from_calling_module(recipe)
+    return RecipeForeignKey(recipe, one_to_one)
 
 
 class related(Generic[M]):  # FIXME
