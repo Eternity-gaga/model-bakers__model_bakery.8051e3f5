@@ -343,13 +343,12 @@ def gen_geometry_collection() -> str:
 
 def gen_pg_numbers_range(number_cast: Callable[[int], Any]) -> Callable:
     def gen_range():
-        try:
-            from psycopg.types.range import Range
-        except ImportError:
-            from psycopg2._range import NumericRange as Range
-
-        base_num = gen_integer(1, 100000)
-        return Range(number_cast(-1 * base_num), number_cast(base_num))
+        """Generate a random range of numbers"""
+        lower = gen_integer()
+        upper = gen_integer()
+        if lower > upper:
+            lower, upper = upper, lower
+        return (lower, upper)
 
     return gen_range
 
