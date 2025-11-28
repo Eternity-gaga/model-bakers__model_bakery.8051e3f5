@@ -88,17 +88,13 @@ class Recipe(Generic[M]):
         return mapping
 
     @overload
-    def make(
-        self,
-        _quantity: None = None,
-        make_m2m: bool = False,
-        _refresh_after_create: bool = False,
-        _create_files: bool = False,
-        _using: str = "",
-        _bulk_create: bool = False,
-        _save_kwargs: Optional[Dict[str, Any]] = None,
-        **attrs: Any,
-    ) -> M: ...
+    def make(self, _quantity: None=None, make_m2m: bool=False,
+        _refresh_after_create: bool=False, _create_files: bool=False, _using:
+        str='', _bulk_create: bool=False, _save_kwargs: Optional[Dict[str, Any]
+        ]=None, **attrs: Any) ->M:
+        ...
+        """TODO: Implement this function"""
+        pass
 
     @overload
     def make(
