@@ -296,7 +296,8 @@ def gen_coord() -> float:
     return baker_random.uniform(0, 1)
 
 
-def gen_coords() -> str:
+def gen_coords() ->str:
+    """Generate random geographic coordinates in 'x y' format"""
     return f"{gen_coord()} {gen_coord()}"
 
 
