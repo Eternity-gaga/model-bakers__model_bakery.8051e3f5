@@ -76,7 +76,8 @@ def gen_from_choices(choices: List) -> Callable:
     return gen_from_list(choice_list)
 
 
-def gen_integer(min_int: int = -MAX_INT, max_int: int = MAX_INT) -> int:
+def gen_integer(min_int: int=-MAX_INT, max_int: int=MAX_INT) ->int:
+    """Generate a random integer between min_int and max_int (inclusive)."""
     return baker_random.randint(min_int, max_int)
 
 
