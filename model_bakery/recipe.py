@@ -241,7 +241,6 @@ class related(Generic[M]):  # FIXME
             if isinstance(recipe, Recipe):
                 self.related.append(recipe)
             elif isinstance(recipe, str):
-                recipe = _load_recipe_from_calling_module(recipe)
                 if recipe:
                     self.related.append(recipe)
                 else:
