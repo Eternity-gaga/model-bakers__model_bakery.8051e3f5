@@ -19,18 +19,15 @@ def import_from_str(import_string: Optional[Union[Callable, str]]) -> Any:
     If `import_string` follows the format `path.to.module.object_name`,
     this method imports it; else it just return the object.
     """
-    if isinstance(import_string, str):
-        path, field_name = import_string.rsplit(".", 1)
+    if import_string is None or not isinstance(import_string, str):
+        return import_string
 
-        if apps:
-            model = apps.all_models.get(path, {}).get(field_name.lower())
-            if model:
-                return model
-
-        module = importlib.import_module(path)
-        return getattr(module, field_name)
-
-    return import_string
+    try:
+        module_path, object_name = import_string.rsplit(".", 1)
+        module = importlib.import_module(module_path)
+        return getattr(module, object_name)
+    except (ValueError, ImportError, AttributeError) as e:
+        raise ImportError(f"Could not import '{import_string}': {e}")
 
 
 def get_calling_module(levels_back: int) -> Optional[ModuleType]:
@@ -87,7 +84,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
         increment_by = increment_by.total_seconds()
         for n in itertools.count(increment_by, increment_by):
             series_date = tz_aware(
-                datetime.datetime.fromtimestamp(start + n, tz=datetime.timezone.utc)
+                datetime.datetime.fromtimestamp(n + start, tz=datetime.timezone.utc)
             )
 
             if type(value) is datetime.time:
@@ -101,7 +98,7 @@ def seq(value, increment_by=1, start=None, suffix=None):
             increment_by if start is None else start, increment_by
         ):
             if suffix:
-                yield value + str(n) + suffix
+                yield suffix + value + str(n)
             else:
                 yield value + type(value)(n)
 
