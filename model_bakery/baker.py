@@ -132,18 +132,6 @@ def make(
     if _valid_quantity(_quantity):
         raise InvalidQuantityException
 
-    if _quantity and _bulk_create:
-        return bulk_create(baker, _quantity, _save_kwargs=_save_kwargs, **attrs)
-    elif _quantity:
-        return [
-            baker.make(
-                _save_kwargs=_save_kwargs,
-                _refresh_after_create=_refresh_after_create,
-                **attrs,
-            )
-            for _ in range(_quantity)
-        ]
-
     return baker.make(
         _save_kwargs=_save_kwargs, _refresh_after_create=_refresh_after_create, **attrs
     )
